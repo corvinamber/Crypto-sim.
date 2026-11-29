@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e11">
+<title>CryptoSim</title>
+<style>
+:root{--bg:#0b0e11;--p:#161a1e;--p2:#1e2329;--ln:#2b3139;--tx:#eaecef;--dm:#848e9c;--g:#0ecb81;--r:#f6465d;--y:#f0b90b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#000;color:var(--tx);font:14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:active{transform:scale(.97)}
+#app{max-width:480px;height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden;padding-top:env(safe-area-inset-top)}
+.up{color:var(--g)}.dn{color:var(--r)}.dim{color:var(--dm)}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+.top{display:flex;align-items:center;gap:8px;padding:6px 12px 2px;flex:none}
+.eq{flex:1;min-width:0}
+.lbl{font-size:11px;color:var(--dm)}
+.eqv{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.eqr{text-align:right;font-size:12px;color:var(--dm)}
+.ret{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.ibtn{width:40px;height:40px;border-radius:10px;background:var(--p);color:var(--dm);font-size:18px;flex:none}
+.ibtn.mk{color:var(--y);border:1px solid #4a3d0c;font-size:20px}
+.ibtn.armed{background:var(--r);color:#fff;font-size:11px;font-weight:700}
+
+/* scroll area */
+.scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;overscroll-behavior:contain;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*{flex:none}
+
+/* news */
+.news{margin:4px 12px 4px;padding:8px 12px 8px;background:var(--p);border-radius:12px;border-left:4px solid var(--dm);overflow:hidden;cursor:pointer}
+.news.n-up{border-left-color:var(--g)}
+.news.n-dn{border-left-color:var(--r)}
+.news.halv{border-left-color:var(--y);background:linear-gradient(90deg,#2e2608,var(--p))}
+.news.halv .ntext{color:var(--y)}
+.news.fresh{animation:slide .45s ease-out}
+@keyframes slide{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+.nhead{display:flex;align-items:center;gap:8px;font-size:11px;margin-bottom:3px;white-space:nowrap}
+.nhead .tag{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+#nDir{font-size:13px}
+.tag{padding:2px 7px;border-radius:6px;background:var(--p2);font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.tag.glob{background:#3a2f0a;color:var(--y)}
+.nhead .sp{flex:1}
+.nhead .go{color:var(--dm);font-size:18px;line-height:1}
+.ntext{font-size:15px;font-weight:600;line-height:1.25;min-height:19px}
+.nhint{font-size:11px;font-weight:600;color:var(--y);margin-top:4px;line-height:1.25}
+.nhint:empty{display:none}
+.nbar{height:3px;background:var(--p2);border-radius:2px;margin-top:6px;overflow:hidden}
+.nbar i{display:block;height:100%;width:0;background:var(--y)}
+
+/* categories */
+.cats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:2px 12px 4px}
+.cat{position:relative;padding:5px 2px 4px;border-radius:11px;background:var(--p);border:2px solid transparent;min-width:0;text-align:center}
+.cat.act{background:var(--p2);border-color:var(--c)}
+.cat .cn{display:block;font-size:11px;color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat.act .cn{color:var(--tx)}
+.cat .cc{display:block;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* coin chips */
+.chips{display:flex;gap:5px;padding:0 12px 4px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:1 0 58px;position:relative;padding:5px 3px 4px;border-radius:11px;background:var(--p);border:2px solid transparent;text-align:center;min-width:0}
+.chip.act{background:var(--p2);border-color:var(--c)}
+.chip .cs{font-weight:800;font-size:13px;color:var(--c)}
+.chip .cp{font-size:10.5px;color:var(--dm);white-space:nowrap}
+.chip .cc{font-size:12px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--dm);border:2px solid var(--bg);display:none}
+.has>.dot{display:block}
+.hot{animation:hot 1s ease-in-out 6}
+@keyframes hot{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px rgba(240,185,11,.55)}}
+
+/* price row */
+.prow{display:flex;justify-content:space-between;align-items:flex-end;padding:2px 14px 0}
+.prow>div:first-child{min-width:0;flex:1;padding-right:8px}
+.csym{font-weight:700;font-size:16px;white-space:nowrap}
+.fol{font-size:10px;font-weight:600;color:var(--y);margin-left:4px}
+.ctype{font-size:11px;color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr{text-align:right}
+.price{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;transition:color .2s;line-height:1.2}
+.chg{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* chart */
+.cw{flex:1 0 170px;position:relative;margin-top:2px}
+.cw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.toast{position:absolute;left:50%;top:8px;transform:translate(-50%,-20px);padding:8px 14px;border-radius:10px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;z-index:5;background:var(--p2);border:1px solid var(--ln)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.g{background:#0b2e22;border-color:var(--g);color:var(--g)}
+.toast.r{background:#3a1119;border-color:var(--r);color:var(--r)}
+.toast.y{background:#3a2f0a;border-color:var(--y);color:var(--y)}
+
+/* bottom */
+.bottom{flex:none;background:var(--p);border-radius:18px 18px 0 0;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.seg button{height:38px;border-radius:10px;background:var(--p2);font-weight:700;font-size:15px;border:2px solid transparent}
+.seg button.on{border-color:var(--y);color:var(--y);background:#2a2410}
+.szinfo{font-size:11.5px;color:var(--dm);text-align:center;margin:0 0 7px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{height:58px;border-radius:14px;font-size:18px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.big small{font-size:11px;font-weight:600;opacity:.8}
+.big.long{background:var(--g);color:#03180f}
+.big.short{background:var(--r);color:#fff}
+.big.close{background:var(--y);color:#201700;width:100%;margin-top:8px;height:56px}
+.big:disabled{opacity:.35}
+
+/* position */
+.pos{border-radius:14px;padding:9px 12px 10px;background:var(--p2);border:2px solid var(--ln)}
+.pos.win{border-color:rgba(14,203,129,.6)}
+.pos.lose{border-color:rgba(246,70,93,.6)}
+.ptop{display:flex;align-items:center;gap:8px;font-size:13px}
+.badge{padding:3px 8px;border-radius:7px;font-weight:800;font-size:12px}
+.badge.l{background:rgba(14,203,129,.18);color:var(--g)}
+.badge.s{background:rgba(246,70,93,.18);color:var(--r)}
+.ptop .sp{flex:1}
+.pnlrow{display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 6px}
+.pnl{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.pct{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.gauge{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--r),#5a2a31 35%,#3a3f47 50%,#1f5a45 65%,var(--g))}
+.gauge i{position:absolute;top:-4px;width:6px;height:18px;border-radius:3px;background:#fff;transform:translateX(-50%);left:50%;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.gl{display:flex;justify-content:space-between;font-size:11px;color:var(--dm);margin-top:5px}
+
+/* market sheet */
+.sheet{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:rgba(0,0,0,.6)}
+.sbg{flex:1;min-height:30px}
+.spanel{background:var(--p);border-radius:18px 18px 0 0;height:86%;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+.shead{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
+.shead b{font-size:17px;flex:1}
+.ssum{font-size:13px;font-weight:700;white-space:nowrap}
+.sclose{width:40px;height:40px;border-radius:10px;background:var(--p2);font-size:16px;color:var(--dm)}
+.smode{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 12px 8px}
+.smode button{height:40px;border-radius:10px;background:var(--p2);font-weight:700;font-size:14px;border:2px solid transparent}
+.smode button.on{border-color:var(--y);color:var(--y);background:#2a2410}
+.slist{flex:1;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--p2)}
+.shdr{display:flex;justify-content:space-between;align-items:center;padding:9px 14px 6px;font-weight:800;font-size:13px;background:#12161a;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--p2)}
+.srow{display:flex;align-items:center;gap:10px;width:100%;padding:8px 14px;min-height:56px;border-bottom:1px solid var(--p2);text-align:left}
+.srow.act{background:var(--p2)}
+.sdot{width:10px;height:10px;border-radius:50%;flex:none}
+.sname{flex:1;min-width:0;display:flex;flex-direction:column}
+.sname b{font-size:15px}
+.sname small{font-size:11px;color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stag{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--p2);white-space:nowrap}
+.stag:empty{display:none}
+.sprice{min-width:66px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.spct{min-width:70px;text-align:center;padding:7px 0;border-radius:8px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;background:var(--p2)}
+.spct.up{background:rgba(14,203,129,.15)}
+.spct.dn{background:rgba(246,70,93,.15)}
+.sempty{padding:40px 20px;text-align:center;color:var(--dm)}
+
+/* overlays */
+.over{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:40;gap:10px}
+.over h2{margin:0;font-size:26px;color:var(--r)}
+.over p{margin:0;color:var(--dm);max-width:300px}
+.over button{margin-top:12px;padding:16px 28px;border-radius:14px;background:var(--y);color:#201700;font-weight:800;font-size:17px}
+.flash{position:absolute;inset:0;pointer-events:none;z-index:35;opacity:0}
+.flash.go{animation:fl .7s ease-out}
+@keyframes fl{0%{opacity:.6;background:var(--r)}100%{opacity:0;background:var(--r)}}
+
+/* инфо-блок монеты */
+.pleft{display:flex;align-items:center;gap:8px}
+.ptext{min-width:0;flex:1}
+.infobtn{flex:none;height:30px;padding:0 9px;border-radius:9px;background:var(--p);color:var(--y);font-size:12px;font-weight:700;border:1px solid #4a3d0c;white-space:nowrap}
+.infobtn.on{background:#2a2410}
+.infobtn.pulse{animation:hot 1s ease-in-out 8}
+.info{margin:2px 12px 4px;padding:9px 11px;background:var(--p);border-radius:12px;border:1px solid var(--ln)}
+.idesc{font-size:12px;font-style:italic;margin-bottom:7px;line-height:1.3}
+.igrid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
+.ik{display:flex;justify-content:space-between;gap:6px;font-size:12px;border-bottom:1px solid var(--p2);padding-bottom:3px}
+.ik.w{grid-column:1/-1}
+.ik span{color:var(--dm);white-space:nowrap}
+.ik b{text-align:right}
+.lv0{color:var(--g)}.lv1{color:var(--y)}.lv2{color:var(--r)}
+.chip .nw{position:absolute;top:0;left:0;background:var(--y);color:#201700;font-size:8px;font-weight:800;padding:0 4px;border-radius:9px 0 6px 0;font-style:normal;line-height:12px}
+.chip .cc.dl{font-size:8.5px;letter-spacing:-.2px;color:var(--r);font-weight:800;padding-top:2px}
+.news.rug{border-left-color:var(--r);background:linear-gradient(90deg,#3a1119,var(--p));animation:rugp .5s ease-in-out 5}
+.news.rug .ntext{color:var(--r)}
+@keyframes rugp{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px rgba(246,70,93,.6)}}
+
+@media (max-height:700px){
+  .eqv{font-size:20px}.ntext{font-size:14px}.price{font-size:20px}.big{height:54px}.seg button{height:36px}
+  .pnl{font-size:25px}.cw{flex-basis:140px}.nhint{display:none}.nbar{margin-top:5px}.cat{padding:4px 2px 3px}.chip{padding:4px 3px 3px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="eq">
+      <div class="lbl">Баланс (эквити)</div>
+      <div id="equity" class="eqv">$1.0000</div>
+    </div>
+    <div class="eqr">
+      <div id="ret" class="ret">0.00%</div>
+      <div>Свободно: <b id="free" class="num">$1.0000</b></div>
+    </div>
+    <button id="btnMarket" class="ibtn mk" aria-label="Список рынка">☰</button>
+    <button id="reset" class="ibtn" aria-label="Сброс">↺</button>
+  </header>
+
+  <div class="scroll">
+    <section id="news" class="news">
+      <div class="nhead">
+        <span id="nTag" class="tag">LIVE</span>
+        <span id="nDir"></span>
+        <span class="sp"></span>
+        <span id="nTime" class="dim"></span>
+        <span id="nGo" class="go"></span>
+      </div>
+      <div id="nText" class="ntext">Ждём первые новости рынка… Следи за заголовками — они двигают цену.</div>
+      <div id="nHint" class="nhint"></div>
+      <div class="nbar"><i id="nBar"></i></div>
+    </section>
+
+    <nav id="cats" class="cats"></nav>
+    <div id="chips" class="chips"></div>
+
+    <div class="prow">
+      <div class="pleft">
+        <div class="ptext">
+          <div id="cSym" class="csym"></div>
+          <div id="cType" class="ctype"></div>
+        </div>
+        <button id="btnInfo" class="infobtn pulse">ℹ Инфо</button>
+      </div>
+      <div class="pr">
+        <div id="price" class="price">—</div>
+        <div id="chg" class="chg">—</div>
+      </div>
+    </div>
+
+    <div id="info" class="info" hidden></div>
+
+    <div id="cw" class="cw">
+      <canvas id="cv"></canvas>
+      <div id="toast" class="toast"></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div id="tradePanel">
+      <div id="levSeg" class="seg"></div>
+      <div id="pctSeg" class="seg"></div>
+      <div id="szInfo" class="szinfo"></div>
+      <div class="btns">
+        <button id="btnLong" class="big long"><small>Купить</small>LONG ▲</button>
+        <button id="btnShort" class="big short"><small>Продать</small>SHORT ▼</button>
+      </div>
+    </div>
+
+    <div id="posPanel" class="pos" hidden>
+      <div class="ptop">
+        <span id="pBadge" class="badge"></span>
+        <b id="pSym"></b>
+        <span class="sp"></span>
+        <span class="dim">Вход</span><b id="pEntry" class="num"></b>
+      </div>
+      <div class="pnlrow">
+        <div id="pPnl" class="pnl">$0</div>
+        <div id="pPct" class="pct">0%</div>
+      </div>
+      <div class="gauge"><i id="pGauge"></i></div>
+      <div class="gl"><span>Ликвидация −100%</span><span id="pLiq" class="num"></span><span>+100%</span></div>
+      <button id="btnClose" class="big close">Закрыть сделку</button>
+    </div>
+  </div>
+
+  <div id="sheet" class="sheet" hidden>
+    <div id="sBg" class="sbg"></div>
+    <div class="spanel">
+      <div class="shead">
+        <b>Рынок · 20 монет</b>
+        <span id="sSum" class="ssum"></span>
+        <button id="sClose" class="sclose" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="sMode" class="smode"></div>
+      <div id="sList" class="slist"></div>
+    </div>
+  </div>
+
+  <div id="flash" class="flash"></div>
+  <div id="over" class="over" hidden>
+    <h2>Баланс обнулён</h2>
+    <p>Рынок безжалостен. Всё потеряно — но у тебя есть ещё один доллар.</p>
+    <button id="btnRestart">Начать заново с $1.00</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- настройки ---------- */
+const TICK = 500, START = 1, MINM = 0.0001, HMAX = 400, VIS = 90;
+const LAG = 4;                       // реакция монет на LBTC: 4 тика = 2 секунды
+const LEVS = [1, 2, 5, 10], PCTS = [0.25, 0.5, 0.75, 1];
+
+/* ---------- категории ----------
+   sec — сила общего «секторного» шума: монеты одного сектора шевелятся в одну сторону */
+const CATS = [
+  { id:'main', name:'Главная',          tab:'Главная', icon:'👑', color:'#f7931a', note:'поводырь рынка',    sec:0 },
+  { id:'ai',   name:'ИИ и Технологии',  tab:'ИИ и Тех', icon:'🤖', color:'#5b8cff', note:'ИИ и технологии',   sec:0.0022 },
+  { id:'game', name:'Гейминг',          tab:'Гейминг', icon:'🎮', color:'#c77dff', note:'игры и метавселенные', sec:0.0028 },
+  { id:'defi', name:'DeFi и Банки',     tab:'DeFi',    icon:'🏦', color:'#26a17b', note:'самые стабильные',  sec:0.0006 },
+  { id:'meme', name:'Мем-коины',        tab:'Мемы',    icon:'🐸', color:'#ff6b9d', note:'максимальный риск', sec:0.0045 }
+];
+const CATM = {}; CATS.forEach(c => CATM[c.id] = c);
+
+/* ---------- 20 монет ----------
+   beta — как сильно монета повторяет (через 2 с) собственные движения LBTC
+   sv   — чувствительность к секторным и глобальным новостям
+   lm   — множитель силы локальных новостей, w — вес при выборе локальной новости */
+const C = (cat, sym, name, base, sigma, jumpP, jumpS, beta, sv, color, x) =>
+  Object.assign({ cat, id: sym.toLowerCase(), sym, name, base, sigma, jumpP, jumpS, revert: 0, beta, sv, lm: 1, w: 1, color }, x || {});
+const COINS = [
+  // Главная
+  C('main','LBTC','Местный Биткоин', 68400, .0022,.008,.012, 0,   1,    '#f7931a', { w: 3 }),
+  // ИИ и Технологии
+  C('ai','NOVA','Nova AI',       24.5,  .0032,.012,.018, .60, 1,    '#5b8cff'),
+  C('ai','CRTX','Cortex Net',    8.4,   .0036,.013,.020, .55, 1.1,  '#4fc3f7'),
+  C('ai','QBIT','Quantum Bit',   142,   .0030,.011,.017, .50, .9,   '#8c9eff'),
+  C('ai','ROBO','RoboChain',     3.15,  .0040,.014,.020, .70, 1.2,  '#26c6da'),
+  C('ai','CLDX','CloudGrid',     56.8,  .0028,.010,.016, .45, .85,  '#64b5f6'),
+  // Гейминг
+  C('game','PIXL','PixelVerse',  1.85,  .0042,.015,.022, .65, 1,    '#c77dff'),
+  C('game','GEMZ','GemQuest',    .74,   .0046,.016,.024, .80, 1.15, '#e040fb'),
+  C('game','ARCD','ArcadeDAO',   12.3,  .0036,.013,.020, .55, .9,   '#b388ff'),
+  C('game','LOOT','LootBox',     .092,  .0050,.018,.026, .85, 1.2,  '#d38cff'),
+  C('game','METX','MetaArena',   5.6,   .0040,.014,.022, .60, 1,    '#9575cd'),
+  // DeFi и Банки — самые стабильные
+  C('defi','USDX','USD Stable',  1.0,   .0004,0,0,       .02, .35,  '#26a17b', { revert: .001, lm: .5 }),
+  C('defi','LNDX','LendX',       18.2,  .0014,.004,.008, .15, .9,   '#2ecc9a'),
+  C('defi','BNKR','BankerDAO',   4.6,   .0011,.003,.006, .10, .8,   '#00b894'),
+  C('defi','SWPX','SwapX DEX',   2.35,  .0018,.005,.009, .20, 1.1,  '#55efc4'),
+  // Мем-коины — максимальный риск
+  C('meme','WOOF','Woof Inu',    .0042, .0075,.035,.050, 1.2, 1,    '#ff6b9d'),
+  C('meme','FROG','Froggy',      .031,  .0070,.030,.050, 1.1, .9,   '#8bc34a'),
+  C('meme','MOON','MoonCat',     .00085,.0085,.040,.060, 1.5, 1.15, '#ffd54f'),
+  C('meme','CHAD','ChadCoin',    .0125, .0065,.030,.045, 1.0, .85,  '#ff8a65'),
+  C('meme','RUGZ','RugPull Inu', .0023, .0090,.045,.065, 1.4, 1.25, '#f06292')
+];
+const CAT_IDX = {}; CATS.forEach(c => CAT_IDX[c.id] = []);
+COINS.forEach((c, i) => CAT_IDX[c.cat].push(i));
+
+/* ---------- новости ----------
+   {n} — название монеты, {s} — тикер. p — итоговое изменение цены, % */
+const LOCAL = {
+  main: [
+    { t:'Регулятор одобрил первый ETF на Местный Биткоин', p:28 },
+    { t:'Крупнейший майнер обанкротился и сбрасывает запасы LBTC', p:-24, shape:'out' },
+    { t:'Правительство добавило Местный Биткоин в госрезервы', p:20 },
+    { t:'Взлом крупной биржи: украдены десятки тысяч LBTC', p:-18, shape:'out' },
+    { t:'Публичная корпорация купила LBTC на $5 млрд', p:22 },
+    { t:'Анонимный кит слил 100 000 LBTC на рынок', p:-26, shape:'out' }
+  ],
+  ai: [
+    { t:'Крупный фонд скупил {n} на $200 млн', p:35 },
+    { t:'Утечка данных в сети {n}: хакеры вывели часть средств', p:-25, shape:'out' },
+    { t:'Обновление {n} ускорило обработку запросов в 10 раз', p:20 },
+    { t:'Разработчики {n} переносят запуск флагманской модели', p:-15 },
+    { t:'Техногигант объявил о партнёрстве с {n}', p:18 },
+    { t:'Регулятор подал иск против разработчиков {n}', p:-22, shape:'out' }
+  ],
+  game: [
+    { t:'Студия анонсировала громкий релиз на базе {n}', p:40 },
+    { t:'Хакеры взломали игровую экосистему {n}', p:-30, shape:'out' },
+    { t:'Стример-миллионник запустил турнир в {n}', p:28 },
+    { t:'Игроки массово покидают {n} из-за критических багов', p:-20 },
+    { t:'{n} интегрирован в популярную игровую консоль', p:25 },
+    { t:'Разработчики {n} слили свои токены на рынок', p:-28, shape:'out' }
+  ],
+  defi: [
+    { t:'Аудит подтвердил надёжность протокола {n}', p:6 },
+    { t:'Банк-партнёр запустил расчёты через {n}', p:8 },
+    { t:'В протоколе {n} найдена уязвимость, выводы приостановлены', p:-7, shape:'out' },
+    { t:'Регулятор запросил отчётность у {n}', p:-10, shape:'out' },
+    { t:'{n} повысил доходность для вкладчиков', p:5 },
+    { t:'Крупный вкладчик вывел ликвидность из {n}', p:-8 }
+  ],
+  meme: [
+    { t:'Звёздный блогер выложил мем с {n} — соцсети взорвались', p:50 },
+    { t:'Создатели {n} слили 30% токенов на рынок', p:-40, shape:'out' },
+    { t:'{n} добавили в популярное приложение для чаевых', p:30 },
+    { t:'Кит перевёл миллиарды {s} на биржу — паника холдеров', p:-30, shape:'out' },
+    { t:'Флешмоб #{s}ToTheMoon набирает миллионы просмотров', p:40 },
+    { t:'Биржа предупредила о делистинге {n}', p:-35, shape:'out' }
+  ]
+};
+/* секторные новости: двигают сразу все монеты одной категории */
+const SECTOR = {
+  ai: [
+    { t:'Бум искусственного интеллекта: инвесторы скупают все ИИ-проекты', p:28 },
+    { t:'Громкий скандал: нейросети уличили в массовой утечке данных', p:-20, shape:'out' },
+    { t:'Техногигант открыл доступ к дешёвым ИИ-чипам для всех', p:20 },
+    { t:'Власти требуют ограничить развитие ИИ — сектор в панике', p:-18, shape:'out' }
+  ],
+  game: [
+    { t:'Хакеры взломали популярную игру — сектор Гейминг падает', p:-22, shape:'out' },
+    { t:'Выход громкой AAA-игры с токенами взбудоражил геймеров', p:25 },
+    { t:'Крупнейшая платформа запретила игровые токены', p:-18, shape:'out' },
+    { t:'Киберспортивный чемпионат собрал рекордную аудиторию', p:30 }
+  ],
+  defi: [
+    { t:'Банки массово переходят на DeFi-протоколы', p:8 },
+    { t:'Взломан крупный DeFi-протокол — доверие к сектору падает', p:-10, shape:'out' },
+    { t:'Доходность по DeFi-вкладам выросла — деньги идут в сектор', p:6 },
+    { t:'Регуляторы ужесточают правила для DeFi и банковских токенов', p:-9 }
+  ],
+  meme: [
+    { t:'Мемный бум: соцсети заполонили мем-коины', p:45 },
+    { t:'Мем-пузырь лопнул: инвесторы бегут из мем-коинов', p:-38, shape:'out' },
+    { t:'Известный миллиардер запостил мем — рынок мемов взлетел', p:35 },
+    { t:'Биржи начали массово делистить мем-коины', p:-32, shape:'out' }
+  ]
+};
+/* глобальные новости: fx — изменение по категориям, %.
+   Дальше умножается на sv монеты. LBTC — «тихая гавань»: при плохих новостях падает меньше рисковых
+   монет (ИИ, игры, мемы) и отскакивает быстрее всех; DeFi-монеты как самые стабильные падают ещё меньше */
+const GLOBAL = [
+  { t:'Начался мировой кризис: рынки в панике, все бегут из рисков', fx:{main:-9, ai:-22, game:-26, defi:-4, meme:-38}, shape:'out' },
+  { t:'Вспыхнул вооружённый конфликт: инвесторы массово продают активы', fx:{main:-7, ai:-18, game:-22, defi:-3, meme:-32}, shape:'out' },
+  { t:'ЦБ снизил ключевую ставку — ликвидность хлынула на рынок', fx:{main:12, ai:15, game:18, defi:5, meme:25} },
+  { t:'Подписано мирное соглашение: аппетит к риску вернулся', fx:{main:13, ai:16, game:20, defi:4, meme:28} },
+  { t:'ЦБ неожиданно поднял ставку — рынок охлаждается', fx:{main:-5, ai:-12, game:-14, defi:-3, meme:-20} },
+  { t:'Крупнейшие банки мира запускают крипто-сервисы', fx:{main:24, ai:20, game:16, defi:12, meme:30} },
+  { t:'Крупная страна запретила торговлю криптовалютой', fx:{main:-8, ai:-15, game:-18, defi:-6, meme:-26}, shape:'out' }
+];
+/* редкое событие: мощный рост всего рынка 20 секунд */
+const HALVING = { t:'Халвинг Биткоина! Награда майнерам сокращена вдвое — рынок охватила эйфория', fx:{main:45, ai:40, game:45, defi:8, meme:70} };
+/* восстановление после плохих глобальных новостей: LBTC отскакивает быстро и почти полностью */
+const REC = { main:{share:.75, n:16}, defi:{share:.6, n:20}, ai:{share:.25, n:32}, game:{share:.25, n:32}, meme:{share:.2, n:32} };
+
+/* ---------- утилиты ---------- */
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const money = (x, sign) => {
+  if (Math.abs(x) < 0.00005) x = 0;
+  const a = Math.abs(x);
+  const s = a < 100 ? a.toFixed(4) : a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (x < 0 ? '−' : (sign ? '+' : '')) + '$' + s;
+};
+const pctS = p => { if (Math.abs(p) < 0.005) p = 0; return (p < 0 ? '−' : '+') + Math.abs(p).toFixed(2) + '%'; };
+const pctS1 = p => { if (Math.abs(p) < 0.05) p = 0; return (p < 0 ? '−' : '+') + Math.abs(p).toFixed(1) + '%'; };
+const fmtP = p => p >= 100 ? p.toFixed(2) : p >= 1 ? p.toFixed(4) : p >= 0.01 ? p.toFixed(5) : p.toFixed(7);
+const fmtS = p => p >= 1000 ? p.toLocaleString('en-US', { maximumFractionDigits: 0 }) : p >= 100 ? p.toFixed(1) : p >= 1 ? p.toFixed(2) : p >= 0.1 ? p.toFixed(3) : p >= 0.01 ? p.toFixed(4) : p.toFixed(5);
+const sgn = x => x > 0.0001 ? 'up' : x < -0.0001 ? 'dn' : 'dim';
+const ease = { in: x => x * x * (3 - 2 * x), out: x => 1 - (1 - x) * (1 - x) };
+const fill = (t, c) => t.replace(/\{n\}/g, c.name).replace(/\{s\}/g, c.sym);
+
+/* ---------- «подводная» механика новых монет (игроку не раскрывается) ---------- */
+const irnd = (a, b) => Math.floor(rnd(a, b + 1));
+const pickOf = a => a[Math.floor(Math.random() * a.length)];
+const logRnd = (a, b) => Math.exp(rnd(Math.log(a), Math.log(b)));
+
+const DESC_OK = {
+  main: ['Главная валюта рынка. Ликвидность и репутация — эталон.'],
+  ai:   ['Децентрализованные вычисления для обучения нейросетей.', 'Токен доступа к облачным ИИ-сервисам.', 'Сеть для обмена данными между ИИ-моделями.', 'Инфраструктура для роботов и автоматизации.'],
+  game: ['Внутриигровая валюта популярной метавселенной.', 'Токен турниров и игровых наград.', 'Платформа для торговли игровыми предметами.', 'Токен гильдии и киберспортивных лиг.'],
+  defi: ['Протокол кредитования с прозрачной доходностью.', 'Децентрализованная биржа с открытым кодом.', 'Токен банковского консорциума.', 'Платёжный протокол для банковских переводов.'],
+  meme: ['Мем для своих. Без обещаний и дорожных карт.', 'Просто смешная собака. Никаких гарантий.', 'Сообщество, мемы и немного хаоса.', 'Монета, родившаяся из шутки в чате.']
+};
+const DESC_HYPE = [
+  'Следующий x1000! Гарантированный рост — не упусти старт!',
+  'Революция в финансах. Доход до 50% в день, закрытое сообщество.',
+  'Раньше всех! Ранние инвесторы уже в космосе 🚀',
+  'Анонимные гении за проектом. Верь — и разбогатеешь!',
+  'Не просто монета, а шанс всей жизни. Вход ограничен!'
+];
+/* слишком агрессивный хайп */
+const HYPE = [
+  { t:'🚀 {s} ВЗЛЕТАЕТ! Инсайдеры скупают всё — успей запрыгнуть!', p:30 },
+  { t:'Гарантированный x10: аналитики назвали {n} монетой года', p:28 },
+  { t:'🔥 {n}: «следующий x1000» — соцсети в ажиотаже!', p:34 },
+  { t:'Анонимный инсайдер: {s} взлетит в 50 раз, не упусти шанс!', p:32 },
+  { t:'ВСЕ ГОВОРЯТ О {s}! Хайп на пике — вход только сегодня!', p:26 },
+  { t:'🚀🚀 {n} даёт +300% за неделю — вкладчики в восторге', p:30 }
+];
+const L_AUDIT = ['Пройден', 'Частичный', 'Отсутствует'];
+const L_TEAM  = ['Публична', 'Частично', 'Анонимна'];
+const L_LIQ   = ['Закрыта 12 мес.', 'Закрыта 1 мес.', 'Не закрыта'];
+/* инфо-блок: честные факты о проекте, но уровень риска никто не подписывает.
+   Тревожные признаки встречаются и у честных мем-коинов, а часть мошеннических проектов хорошо маскируется */
+function makeInfo(c, scam) {
+  let pb, pw;
+  if (c.id === 'lbtc' || c.id === 'usdx') { pb = 0; pw = 0; }
+  else if (scam) { const disg = Math.random() < 0.25; pb = disg ? 0.25 : 0.7; pw = disg ? 0.3 : 0.2; }
+  else if (c.cat === 'meme') { pb = 0.25; pw = 0.35; }
+  else if (c.cat === 'defi') { pb = 0.02; pw = 0.08; }
+  else { pb = 0.05; pw = 0.17; }
+  const L = () => { const r = Math.random(); return r < pb ? 2 : r < pb + pw ? 1 : 0; };
+  const a = L(), t = L(), q = L(), h = L(), g = L();
+  const hype = scam ? Math.random() < 0.65 : (c.cat === 'meme' && Math.random() < 0.15);
+  return {
+    desc: c.id === 'usdx' ? 'Стабильная монета, привязанная к доллару.' : hype ? pickOf(DESC_HYPE) : pickOf(DESC_OK[c.cat]),
+    rows: [
+      ['Аудит', L_AUDIT[a], a], ['Команда', L_TEAM[t], t], ['Ликвидность', L_LIQ[q], q, 1],
+      ['Топ-10 держат', Math.round([rnd(12, 28), rnd(30, 50), rnd(65, 92)][h]) + '%', h],
+      ['Возраст', [irnd(1, 4) + ' г.', irnd(2, 9) + ' мес.', irnd(2, 20) + ' дн.'][g], g]
+    ]
+  };
+}
+/* скрытое расписание: старт «разгона», момент обрушения, скорость плавного роста */
+function armScam(c, tickN) {
+  const ps = tickN + irnd(40, 180);                     // разгон начнётся через 20–90 с
+  c.scam = { state: 'idle', pumpStart: ps, rugTick: ps + irnd(160, 520), drift: rnd(0.0014, 0.0024), p0: 0 };
+}
+/* пул новых листингов */
+const NAMES = {
+  ai:   [['SYNP','Synapse AI'],['MIND','MindMesh'],['LOGX','LogicX'],['DEEP','DeepLayer'],['AIDA','Aida Labs'],['TNSR','TensorHub'],['NEUR','NeuroDAO'],['VRTX','Vortex Compute']],
+  game: [['GLDR','Gladiator Verse'],['QSTX','QuestChain'],['DRGN','Dragon Realm'],['RACE','RaceFi'],['KNGZ','KingdomZ'],['ORCS','OrcWars'],['ZOMB','ZombieDAO'],['SPCE','SpaceArena']],
+  defi: [['VLTX','VaultX'],['MNTD','MintDollar'],['FNCE','FinanceDAO'],['CRDT','CreditChain'],['TRSR','Treasury Fi'],['BANQ','BanqPay'],['PYLD','ProYield'],['ESCR','EscrowNet']],
+  meme: [['PEPO','Pepo Frog'],['DOGO','Dogo Inu'],['SHBA','Shibba'],['BOBO','Bobo Bear'],['NYAN','Nyan Cat'],['PUMP','PumpIt'],['GIGA','GigaChad'],['LAMB','LamboCoin']]
+};
+const ARCH = {
+  ai:   { sg:[.0028,.0042], jp:[.010,.014], js:[.016,.021], be:[.45,.7],  sv:[.85,1.2],  base:[.5,200],    col:['#5b8cff','#4fc3f7','#8c9eff','#26c6da','#64b5f6'] },
+  game: { sg:[.0036,.0050], jp:[.013,.018], js:[.020,.026], be:[.55,.85], sv:[.9,1.2],   base:[.05,15],    col:['#c77dff','#e040fb','#b388ff','#d38cff','#9575cd'] },
+  defi: { sg:[.0010,.0018], jp:[.003,.005], js:[.006,.009], be:[.08,.2],  sv:[.8,1.1],   base:[1,30],      col:['#2ecc9a','#00b894','#55efc4','#26a17b'] },
+  meme: { sg:[.0065,.0090], jp:[.030,.045], js:[.045,.065], be:[1,1.5],   sv:[.85,1.25], base:[.0004,.05], col:['#ff6b9d','#8bc34a','#ffd54f','#ff8a65','#f06292'] }
+};
+const genSym = () => { const C_ = 'BCDFGKLMNPRSTVXZ', V_ = 'AEIOU'; return pickOf(C_) + pickOf(V_) + pickOf(C_) + pickOf(V_); };
+/* новая монета на место делистингованной: той же категории; иногда оказывается мошеннической */
+function makeListing(cat, now) {
+  const A = ARCH[cat], used = new Set(S.coins.map(c => c.sym));
+  const free = NAMES[cat].filter(n => !used.has(n[0]));
+  let sym, name;
+  if (free.length) { const n = pickOf(free); sym = n[0]; name = n[1]; }
+  else { do { sym = genSym(); } while (used.has(sym)); name = sym[0] + sym.slice(1).toLowerCase() + ' Token'; }
+  const base = +logRnd(A.base[0], A.base[1]).toPrecision(3);
+  const c = Object.assign(
+    C(cat, sym, name, base, +rnd(...A.sg).toFixed(4), +rnd(...A.jp).toFixed(3), +rnd(...A.js).toFixed(3), +rnd(...A.be).toFixed(2), +rnd(...A.sv).toFixed(2), pickOf(A.col)),
+    { price: base, hist: [], hotUntil: 0, newUntil: now + 30000 });
+  let p = base; const h = [];
+  for (let i = 0; i < 160; i++) { p = Math.max(base * 1e-3, p * Math.exp(stepRaw(c))); h.push(p); }
+  const k = base / h[h.length - 1];
+  c.hist = h.map(v => v * k); c.price = c.hist[c.hist.length - 1];
+  const active = S.coins.filter(x => x.scam && x.scam.state !== 'done').length;
+  const sc = Math.random() < (active >= 3 ? 0 : [0.7, 0.45, 0.2][active]);
+  c.info = makeInfo(c, sc);
+  if (sc) armScam(c, S.tickN);
+  return c;
+}
+let infoOpen = false, infoKey = '';
+function renderInfo(c) {
+  const rows = c.info.rows.map(r => '<div class="ik' + (r[3] ? ' w' : '') + '"><span>' + r[0] + '</span><b class="lv' + r[2] + '">' + r[1] + '</b></div>').join('');
+  $('info').innerHTML = '<div class="idesc">«' + c.info.desc + '»</div><div class="igrid">' + rows + '</div>';
+}
+
+/* ---------- состояние ---------- */
+let S;
+function stepRaw(c) {
+  let r = gauss() * c.sigma;
+  if (c.jumpP && Math.random() < c.jumpP) r += (Math.random() < 0.5 ? -1 : 1) * rnd(c.jumpS * 0.6, c.jumpS * 1.4);
+  if (c.revert) r -= c.revert * Math.log(c.price / c.base);
+  return r;
+}
+const secNoise = () => { const o = {}; for (const k of CATS) o[k.id] = k.sec ? gauss() * k.sec : 0; return o; };
+
+function init() {
+  const prev = S;
+  const cs = COINS.map(c => Object.assign({}, c, { price: c.base, hist: [], hotUntil: 0 }));
+  // предыстория: монеты повторяют LBTC с задержкой и шевелятся вместе со своим сектором
+  const br = [];
+  for (let i = 0; i < 160; i++) {
+    const rb = stepRaw(cs[0]); br.push(rb);
+    const sn = secNoise();
+    cs.forEach((c, j) => {
+      const r = j === 0 ? rb : stepRaw(c) + sn[c.cat] + c.beta * (br[i - LAG] || 0);
+      c.price = Math.max(c.base * 1e-3, c.price * Math.exp(r));
+      c.hist.push(c.price);
+    });
+  }
+  for (const c of cs) {
+    const k = c.base / c.hist[c.hist.length - 1];
+    c.hist = c.hist.map(v => v * k);
+    c.price = c.hist[c.hist.length - 1];
+  }
+  // тайно выбираем 2–3 монеты из любых секторов (кроме LBTC и стейблкоина)
+  const elig = cs.map((c, i) => i).filter(i => cs[i].id !== 'lbtc' && cs[i].id !== 'usdx');
+  const chosen = new Set(), want = Math.random() < 0.5 ? 2 : 3;
+  while (chosen.size < want) {
+    const pool = elig.filter(i => !chosen.has(i)), wts = pool.map(i => cs[i].cat === 'defi' ? 0.4 : 1);
+    let r = Math.random() * wts.reduce((a, b) => a + b, 0), pick = pool[pool.length - 1];
+    for (let j = 0; j < pool.length; j++) { if ((r -= wts[j]) < 0) { pick = pool[j]; break; } }
+    chosen.add(pick);
+  }
+  cs.forEach((c, i) => { const sc = chosen.has(i); c.info = makeInfo(c, sc); if (sc) armScam(c, 0); });
+  const catSel = {}; CATS.forEach(k => catSel[k.id] = CAT_IDX[k.id][0]);
+  const now = performance.now();
+  S = {
+    balance: START, pos: {}, effects: [], marks: [], news: null, lastText: '',
+    btcQ: [], shockCool: 0, newsCount: 0, lastHalv: -1e9, forceNext: null,
+    sel: prev ? prev.sel : 0, cat: prev ? prev.cat : 0, catSel: prev ? prev.catSel : catSel,
+    lev: prev ? prev.lev : 2, pct: prev ? prev.pct : 0.5,
+    tickN: 0, lastTick: now, nextNews: now + 4000, over: false, coins: cs
+  };
+  $('over').hidden = true;
+  $('news').className = 'news';
+  $('nTag').className = 'tag'; $('nTag').textContent = 'LIVE'; $('nTag').style.color = '';
+  $('nDir').textContent = ''; $('nTime').textContent = ''; $('nHint').textContent = ''; $('nGo').textContent = '';
+  $('nText').textContent = 'Ждём первые новости рынка… Следи за заголовками — они двигают цену.';
+  $('nBar').style.width = '0';
+}
+
+/* ---------- новости ---------- */
+function pickWeighted() {
+  const w = c => (c.delisted || c.crash) ? 0 : c.w * ((c.scam && c.scam.state === 'pump') ? 2.2 : 1);
+  let r = Math.random() * S.coins.reduce((a, c) => a + w(c), 0);
+  for (const c of S.coins) { if ((r -= w(c)) < 0) return c; }
+  return S.coins[0];
+}
+function pickDistinct(pool, c) {
+  let it, txt;
+  for (let k = 0; k < 8; k++) {
+    it = pool[Math.floor(Math.random() * pool.length)];
+    txt = c ? fill(it.t, c) : it.t;
+    if (txt !== S.lastText) break;
+  }
+  return { it, txt };
+}
+function pushEff(coin, p, n, shape, extra) {
+  S.effects.push(Object.assign({ coin, total: Math.log(1 + p / 100), k: 0, n, f: ease[shape || 'in'], g: false, delay: 0 }, extra));
+}
+
+/* force (для тестов): { kind, coin, cat, idx } */
+function fireNews(now, force) {
+  force = force || {};
+  S.newsCount++;
+  let n = Math.round(rnd(8, 12) * 1000 / TICK);           // длительность эффекта 8–12 с
+  let kind = force.kind;
+  if (!kind) {
+    if (S.newsCount >= 3 && now - S.lastHalv > 90000 && Math.random() < 0.06) kind = 'halving';
+    else { const r = Math.random(); kind = r < 0.42 ? 'local' : r < 0.78 ? 'sector' : 'global'; }
+  }
+  let text = '', scope = '', avg = 0, hint = '', gap = rnd(12000, 18000), target = null, markCoin = null, markCat = null, cat = null;
+
+  if (kind === 'halving') {                                // ХАЛВИНГ: рост всего рынка 20 с
+    S.lastHalv = now; n = Math.round(20000 / TICK);
+    text = HALVING.t; avg = 1;
+    for (const c of S.coins) { pushEff(c.id, HALVING.fx[c.cat] * c.sv, n, 'in', { g: true }); c.hotUntil = now + 20000; }
+    hint = '🔥 Мощный рост всего рынка — 20 секунд';
+    gap = rnd(22000, 26000); target = { type: 'market', mode: 'up' };
+  } else if (kind === 'global') {                          // глобальная: затрагивает все 20 монет
+    const g = force.idx !== undefined ? { it: GLOBAL[force.idx], txt: GLOBAL[force.idx].t } : pickDistinct(GLOBAL);
+    const it = g.it; text = g.txt; avg = it.fx.ai;
+    const bad = avg < 0;
+    for (const c of S.coins) {
+      const p = it.fx[c.cat] * c.sv;
+      pushEff(c.id, p, n, it.shape || 'in', { g: true });
+      if (bad) {                                           // отскок стартует, когда падение закончилось
+        const r = REC[c.cat];
+        S.effects.push({ coin: c.id, total: -Math.log(1 + p / 100) * r.share, k: 0, n: r.n, f: ease.out, g: true, delay: n + (c.cat === 'main' ? 0 : 4) });
+      }
+      c.hotUntil = now + 10000;
+    }
+    if (bad) hint = '🛡 LBTC падает меньше рисковых монет и отскочит быстрее всех';
+    target = { type: 'market', mode: bad ? 'down' : 'up' };
+  } else if (kind === 'sector') {                          // секторная: весь сектор сразу
+    const ids = ['ai', 'game', 'defi', 'meme'];
+    const cid = force.cat || ids[Math.floor(Math.random() * ids.length)];
+    cat = CATM[cid];
+    const g = force.idx !== undefined ? { it: SECTOR[cid][force.idx], txt: SECTOR[cid][force.idx].t } : pickDistinct(SECTOR[cid]); const it = g.it; text = g.txt; avg = it.p;
+    for (const i of CAT_IDX[cid]) {
+      const c = S.coins[i];
+      pushEff(c.id, it.p * c.sv * rnd(0.9, 1.1), n, it.shape || 'in', { g: true });
+      c.hotUntil = now + 10000;
+    }
+    scope = cat.tab; markCat = cid;
+    hint = cat.icon + ' Весь сектор «' + cat.name + '» — ' + CAT_IDX[cid].length + ' монет';
+    target = { type: 'cat', id: cid };
+  } else {                                                 // локальная: одна монета
+    kind = 'local';
+    let c;
+    if (force.coin) c = S.coins.find(x => x.id === force.coin);
+    else if (S.forceNext) c = S.coins.find(x => x.id === S.forceNext && !x.delisted && !x.crash) || pickWeighted();
+    else c = pickWeighted();
+    const queued = !!S.forceNext; S.forceNext = null;
+    const pumping = !!(c.scam && c.scam.state === 'pump');
+    const hypeMode = force.hype || (pumping && (queued || Math.random() < 0.85)) || (!c.scam && c.cat === 'meme' && Math.random() < 0.22);
+    const g = pickDistinct(hypeMode ? HYPE : LOCAL[c.cat], c); const it = g.it; text = g.txt;
+    const p = it.p * c.lm; avg = p;
+    pushEff(c.id, p, n, it.shape || 'in');
+    if (pumping && hypeMode && Math.random() < 0.55) { S.forceNext = c.id; gap = rnd(5000, 8000); }   // хайп-новости идут подряд
+    c.hotUntil = now + 10000;
+    scope = c.sym; markCoin = c.id; cat = CATM[c.cat];
+    if (c.id === 'lbtc') hint = '⚡ Остальные монеты повторят это движение через ~2 с — мемы сильнее всех';
+    target = { type: 'coin', idx: S.coins.indexOf(c) };
+  }
+
+  S.lastText = text;
+  S.marks.push({ id: S.tickN, coin: markCoin, cat: markCat });
+  if (S.marks.length > 20) S.marks.shift();
+  S.news = { text, scope, start: now, dur: n * TICK, target };
+  S.nextNews = now + gap;
+
+  const el = $('news');
+  el.className = 'news ' + (avg >= 0 ? 'n-up' : 'n-dn') + (kind === 'halving' ? ' halv' : '');
+  void el.offsetWidth; el.classList.add('fresh');
+  const tag = $('nTag');
+  tag.className = 'tag' + (kind === 'global' || kind === 'halving' ? ' glob' : '');
+  tag.style.color = kind === 'sector' ? cat.color : '';
+  tag.textContent = kind === 'halving' ? '🔥 ХАЛВИНГ' : kind === 'global' ? '🌍 ВЕСЬ РЫНОК' : kind === 'sector' ? cat.icon + ' СЕКТОР · ' + cat.tab.toUpperCase() : '📰 ' + scope;
+  $('nDir').innerHTML = avg >= 0 ? '<b class="up">▲</b>' : '<b class="dn">▼</b>';
+  $('nText').textContent = text;
+  $('nHint').textContent = hint;
+  $('nGo').textContent = '›';
+  if (kind === 'halving') { toast('🔥 ХАЛВИНГ БИТКОИНА! Рынок летит вверх', 'y'); vib([60, 40, 60, 40, 100]); }
+  else vib(kind === 'global' ? [30, 40, 30] : 20);
+}
+function updateNewsBar(now) {
+  if (!S.news) return;
+  const left = S.news.dur - (now - S.news.start);
+  $('nBar').style.width = (clamp(1 - left / S.news.dur, 0, 1) * 100).toFixed(1) + '%';
+  $('nTime').textContent = left > 0 ? '⏱ ' + Math.ceil(left / 1000) + ' с' : 'готово';
+}
+
+/* ---------- торговля ---------- */
+const pnlOf = (p, price) => p.qty * (price - p.entry) * p.side;
+const liqPrice = p => p.side > 0 ? p.entry * (1 - 1 / p.lev) : p.entry * (1 + 1 / p.lev);
+function equity() {
+  let e = S.balance;
+  for (const c of S.coins) { const p = S.pos[c.id]; if (p) e += Math.max(0, p.margin + pnlOf(p, c.price)); }
+  return e;
+}
+const orderMargin = () => S.pct >= 1 ? S.balance : S.balance * S.pct;
+
+function openTrade(side) {
+  const c = S.coins[S.sel];
+  if (S.pos[c.id] || S.over) return;
+  if (c.delisted || c.crash) { toast('Торги по монете остановлены', 'r'); return; }
+  const m = orderMargin();
+  if (m < MINM) { toast('Недостаточно средств', 'r'); return; }
+  S.balance -= m; if (S.balance < 1e-12) S.balance = 0;
+  S.pos[c.id] = { side, entry: c.price, margin: m, lev: S.lev, qty: m * S.lev / c.price };
+  toast((side > 0 ? 'LONG' : 'SHORT') + ' x' + S.lev + ' · ' + c.sym + ' открыт', side > 0 ? 'g' : 'r');
+  vib(25); updateUI();
+}
+function closeTrade(id, liquidated, why) {
+  const c = S.coins.find(x => x.id === id), p = S.pos[id];
+  if (!p) return;
+  const pnl = pnlOf(p, c.price);
+  const back = liquidated ? 0 : Math.max(0, p.margin + pnl);
+  S.balance += back;
+  delete S.pos[id];
+  if (liquidated) {
+    toast(why === 'rug' ? '💥 RUG PULL · лонг ' + c.sym + ' ликвидирован ' + money(-p.margin, true) : '💥 ЛИКВИДАЦИЯ ' + c.sym + ' · ' + money(-p.margin, true), 'r');
+    const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    vib([80, 40, 80, 40, 120]);
+  } else {
+    const real = back - p.margin;
+    toast((why === 'rug' ? '💰 RUG PULL! Шорт: ' : 'Закрыто: ') + money(real, true) + ' (' + pctS(real / p.margin * 100) + ')', real >= 0 ? 'g' : 'r');
+    vib(30);
+  }
+  checkOver(); updateUI();
+}
+function checkLiq() {
+  for (const c of S.coins) {
+    const p = S.pos[c.id];
+    if (p && pnlOf(p, c.price) <= -p.margin) closeTrade(c.id, true);
+  }
+}
+function checkOver() {
+  if (Object.keys(S.pos).length === 0 && S.balance < MINM) { S.over = true; $('over').hidden = false; }
+}
+
+/* ---------- Rug Pull ---------- */
+function startRug(c, now) {
+  c.crash = { k: 0, n: 4, p0: c.price };                // 4 тика = 2 секунды
+  c.scam.state = 'crash';
+  const idx = S.coins.indexOf(c);
+  S.lastText = 'Создатели проекта ' + c.name + ' скрылись с деньгами инвесторов';
+  S.marks.push({ id: S.tickN, coin: c.id, cat: null });
+  S.news = { text: S.lastText, scope: c.sym, start: now, dur: 2000, target: { type: 'coin', idx } };
+  S.nextNews = Math.max(S.nextNews, now + 9000);        // срочную новость не перебивают
+  const el = $('news'); el.className = 'news n-dn rug'; void el.offsetWidth; el.classList.add('fresh');
+  $('nTag').className = 'tag'; $('nTag').style.color = 'var(--r)'; $('nTag').textContent = '🚨 СРОЧНО · ' + c.sym;
+  $('nDir').innerHTML = '<b class="dn">▼</b>';
+  $('nText').textContent = S.lastText;
+  $('nHint').textContent = '💥 Цена −99% за 2 секунды: лонги ликвидированы, шорты в огромной прибыли';
+  $('nGo').textContent = '›';
+  toast('🚨 RUG PULL: ' + c.sym + ' рушится!', 'r');
+  const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  vib([100, 50, 100, 50, 200]);
+}
+function finishRug(c, now) {
+  c.crash = null; c.scam.state = 'done';
+  c.delisted = true; c.delistAt = now + 15000;           // «Делистинг», через 15 с — замена
+  const p = S.pos[c.id];
+  if (p) closeTrade(c.id, p.side > 0, 'rug');            // лонг сгорает целиком, шорт фиксирует прибыль
+}
+function replaceCoin(i, now) {
+  const old = S.coins[i];
+  if (S.pos[old.id]) closeTrade(old.id, false);
+  S.effects = S.effects.filter(e => e.coin !== old.id);
+  S.marks = S.marks.filter(m => m.coin !== old.id);
+  const nc = makeListing(old.cat, now);
+  S.coins[i] = nc;
+  toast('🆕 Новый листинг: ' + nc.sym + ' · ' + nc.name, 'y');
+  vib(20);
+  sKey = '';
+  updateUI();
+}
+
+/* ---------- тик симуляции ---------- */
+function tick() {
+  if (S.over) return;
+  const now = performance.now();
+  S.tickN++;
+  const sn = secNoise(), raw = {}, loc = {}, glo = {};
+  for (const c of S.coins) { raw[c.id] = stepRaw(c) + sn[c.cat]; loc[c.id] = 0; glo[c.id] = 0; }
+  for (const e of S.effects) {
+    if (e.delay > 0) continue;
+    const v = e.total * (e.f((e.k + 1) / e.n) - e.f(e.k / e.n));
+    if (e.g) glo[e.coin] += v; else loc[e.coin] += v;
+  }
+  // «собственное» движение LBTC (шум + его локальные новости) — его повторяют остальные монеты через 2 с
+  S.btcQ.push(raw.lbtc + loc.lbtc);
+  if (S.btcQ.length > 40) S.btcQ.shift();
+  const lagged = S.btcQ.length > LAG ? S.btcQ[S.btcQ.length - 1 - LAG] : 0;
+  const due = [];
+  S.coins.forEach((c, i) => {
+    if (c.delisted) {                                    // делистинг: цена застыла, через 15 с монету заменят
+      c.hist.push(c.price); if (c.hist.length > HMAX) c.hist.shift();
+      if (now >= c.delistAt) due.push(i);
+      return;
+    }
+    if (c.crash) {                                       // обвал −99% за 2 секунды
+      const cr = c.crash; cr.k++;
+      const jit = cr.k >= cr.n ? rnd(-0.004, 0.004) : rnd(-0.05, 0.05);
+      c.price = Math.max(c.base * 1e-6, cr.p0 * Math.pow(0.01, cr.k / cr.n) * (1 + jit));
+      c.hist.push(c.price); if (c.hist.length > HMAX) c.hist.shift();
+      if (cr.k >= cr.n) finishRug(c, now);
+      return;
+    }
+    const sc = c.scam;
+    let r;
+    if (sc && sc.state === 'pump') r = sc.drift + gauss() * c.sigma * 0.22 + loc[c.id] + 0.3 * glo[c.id] + 0.2 * c.beta * lagged;   // гладкий рост почти без откатов
+    else r = raw[c.id] + loc[c.id] + glo[c.id] + (c.beta ? c.beta * lagged : 0);
+    c.price = Math.max(c.base * 1e-4, c.price * Math.exp(r));
+    c.hist.push(c.price); if (c.hist.length > HMAX) c.hist.shift();
+    if (sc) {
+      if (sc.state === 'idle' && S.tickN >= sc.pumpStart) { sc.state = 'pump'; sc.p0 = c.price; }
+      else if (sc.state === 'pump' && S.tickN >= sc.rugTick && (c.price / sc.p0 >= 1.3 || S.tickN >= sc.rugTick + 360)) startRug(c, now);   // на пике роста
+    }
+  });
+  due.forEach(i => replaceCoin(i, now));
+  for (const e of S.effects) { if (e.delay > 0) e.delay--; else e.k++; }
+  S.effects = S.effects.filter(e => e.k < e.n);
+  S.lastTick = now;
+
+  // предупреждение о резком движении LBTC: у игрока есть ~2 с, пока остальные не последовали
+  if (now > S.shockCool && S.btcQ.length >= 2) {
+    const sh = S.btcQ[S.btcQ.length - 1] + S.btcQ[S.btcQ.length - 2];
+    if (Math.abs(sh) > 0.018) {
+      S.shockCool = now + 7000;
+      for (const c of S.coins) if (c.beta >= 0.1) c.hotUntil = now + 4000;
+      toast('⚡ LBTC резко ' + (sh > 0 ? 'растёт' : 'падает') + ' → остальные следом', 'y');
+      vib(15);
+    }
+  }
+  if (now >= S.nextNews) fireNews(now);
+  checkLiq();
+  updateUI();
+}
+
+/* ---------- выбор монеты / категории ---------- */
+function selectCoin(i) {
+  S.sel = i; const c = S.coins[i];
+  S.cat = CATS.findIndex(k => k.id === c.cat); S.catSel[c.cat] = i;
+  vib(8); updateUI();
+}
+function selectCat(ci) {
+  S.cat = ci; S.sel = S.catSel[CATS[ci].id];
+  vib(8); updateUI();
+}
+
+/* ---------- UI: категории и монеты ---------- */
+const catEls = CATS.map((k, ci) => {
+  const b = document.createElement('button');
+  b.className = 'cat'; b.style.setProperty('--c', k.color);
+  b.innerHTML = '<span class="cn">' + k.tab + '</span><span class="cc num">0.0%</span><i class="dot"></i>';
+  b.onclick = () => selectCat(ci);
+  $('cats').appendChild(b);
+  return { b, cc: b.querySelector('.cc'), dot: b.querySelector('.dot') };
+});
+const chipEls = COINS.map((c, i) => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.style.setProperty('--c', c.color);
+  b.innerHTML = '<div class="cs">' + c.sym + '</div><div class="cp num"></div><div class="cc num"></div><i class="dot"></i><i class="nw" style="display:none">NEW</i>';
+  b.onclick = () => selectCoin(i);
+  $('chips').appendChild(b);
+  return { b, sym: c.sym, cs: b.querySelector('.cs'), cp: b.querySelector('.cp'), cc: b.querySelector('.cc'), dot: b.querySelector('.dot'), nw: b.querySelector('.nw') };
+});
+const levBtns = LEVS.map(l => { const b = document.createElement('button'); b.textContent = 'x' + l; b.onclick = () => { S.lev = l; vib(8); updateUI(); }; $('levSeg').appendChild(b); return b; });
+const pctBtns = PCTS.map(p => { const b = document.createElement('button'); b.textContent = p >= 1 ? 'MAX' : Math.round(p * 100) + '%'; b.onclick = () => { S.pct = p; vib(8); updateUI(); }; $('pctSeg').appendChild(b); return b; });
+$('btnLong').onclick = () => openTrade(1);
+$('btnShort').onclick = () => openTrade(-1);
+$('btnClose').onclick = () => closeTrade(S.coins[S.sel].id, false);
+$('btnRestart').onclick = () => { init(); updateUI(); };
+$('btnMarket').onclick = () => openSheet('cats');
+$('btnInfo').onclick = () => { infoOpen = !infoOpen; infoKey = ''; $('btnInfo').classList.remove('pulse'); vib(8); updateUI(); };
+let rstT = 0;
+$('reset').onclick = () => {
+  const b = $('reset');
+  if (b.classList.contains('armed')) { clearTimeout(rstT); b.classList.remove('armed'); b.textContent = '↺'; init(); updateUI(); }
+  else { b.classList.add('armed'); b.textContent = 'Сброс?'; rstT = setTimeout(() => { b.classList.remove('armed'); b.textContent = '↺'; }, 2500); }
+};
+/* тап по карточке новости ведёт к тому, что она затронула */
+$('news').onclick = () => {
+  const t = S.news && S.news.target; if (!t) return;
+  if (t.type === 'coin') selectCoin(t.idx);
+  else if (t.type === 'cat') selectCat(CATS.findIndex(k => k.id === t.id));
+  else openSheet(t.mode);
+};
+
+let toastT = 0;
+function toast(msg, kind) {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast show ' + (kind || '');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ---------- UI: список рынка (все 20 монет) ---------- */
+let sOpen = false, sMode = 'cats', sKey = '', sTouch = false, sRows = {}, sHdr = {};
+const SMODES = [['cats', 'По секторам'], ['up', '▲ Растут'], ['down', '▼ Падают']];
+const smBtns = SMODES.map(([m, label]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { sMode = m; sKey = ''; updateUI(); }; $('sMode').appendChild(b); return b; });
+$('sClose').onclick = closeSheet; $('sBg').onclick = closeSheet;
+['pointerdown'].forEach(e => $('sList').addEventListener(e, () => { sTouch = true; }));
+['pointerup', 'pointercancel', 'pointerleave'].forEach(e => $('sList').addEventListener(e, () => { sTouch = false; }));
+function openSheet(mode) { sMode = mode || 'cats'; sKey = ''; sOpen = true; $('sheet').hidden = false; vib(8); updateUI(); }
+function closeSheet() { sOpen = false; $('sheet').hidden = true; }
+
+function sheetOrder(ch) {
+  if (sMode === 'cats') {
+    const o = [];
+    CATS.forEach(k => { o.push({ h: k }); CAT_IDX[k.id].forEach(i => o.push({ i })); });
+    return o;
+  }
+  const idx = S.coins.map((_, i) => i).filter(i => sMode === 'up' ? ch[i] > 0 : ch[i] < 0);
+  idx.sort((a, b) => sMode === 'up' ? ch[b] - ch[a] : ch[a] - ch[b]);
+  return idx.map(i => ({ i }));
+}
+function buildSheet(order) {
+  const list = $('sList'); list.innerHTML = ''; sRows = {}; sHdr = {};
+  if (!order.length) {
+    const e = document.createElement('div'); e.className = 'sempty';
+    e.textContent = sMode === 'up' ? 'Сейчас ничего не растёт' : 'Сейчас ничего не падает';
+    list.appendChild(e); return;
+  }
+  for (const o of order) {
+    if (o.h) {
+      const h = document.createElement('div'); h.className = 'shdr';
+      h.innerHTML = '<span>' + o.h.icon + ' ' + o.h.name + '</span><span class="num"></span>';
+      list.appendChild(h); sHdr[o.h.id] = h.querySelector('.num');
+    } else {
+      const c = S.coins[o.i], b = document.createElement('button');
+      b.className = 'srow';
+      b.innerHTML = '<span class="sdot" style="background:' + c.color + '"></span>' +
+        '<span class="sname"><b>' + c.sym + '</b><small>' + c.name + '</small></span>' +
+        '<span class="stag"></span><span class="sprice"></span><span class="spct"></span>';
+      b.onclick = () => { selectCoin(o.i); closeSheet(); };
+      list.appendChild(b);
+      sRows[o.i] = { b, tag: b.querySelector('.stag'), pr: b.querySelector('.sprice'), pc: b.querySelector('.spct') };
+    }
+  }
+}
+function renderSheet(ch) {
+  smBtns.forEach((b, i) => b.classList.toggle('on', SMODES[i][0] === sMode));
+  let up = 0, dn = 0; ch.forEach(v => { if (v > 0) up++; else if (v < 0) dn++; });
+  $('sSum').innerHTML = '<span class="up">▲ ' + up + '</span> <span class="dn">▼ ' + dn + '</span>';
+  const order = sheetOrder(ch);
+  const key = sMode + '|' + order.map(o => o.h ? 'h' + o.h.id : o.i + S.coins[o.i].sym).join(',');
+  if (key !== sKey && !sTouch) { sKey = key; buildSheet(order); }
+  for (const i in sRows) {
+    const r = sRows[i], c = S.coins[i], p = S.pos[c.id];
+    r.pr.textContent = fmtS(c.price);
+    r.pc.textContent = pctS1(ch[i]); r.pc.className = 'spct ' + sgn(ch[i]);
+    r.b.classList.toggle('act', +i === S.sel);
+    if (c.delisted) { r.tag.textContent = 'ДЕЛИСТИНГ'; r.tag.className = 'stag dn'; }
+    else if (p) {
+      const pc = pnlOf(p, c.price) / p.margin * 100;
+      r.tag.textContent = (p.side > 0 ? '▲' : '▼') + 'x' + p.lev + ' ' + pctS1(pc);
+      r.tag.className = 'stag ' + sgn(pc);
+    } else if (performance.now() < c.newUntil) { r.tag.textContent = 'NEW'; r.tag.className = 'stag'; }
+    else { r.tag.textContent = ''; r.tag.className = 'stag'; }
+  }
+  for (const id in sHdr) {
+    const idxs = CAT_IDX[id].filter(i => !S.coins[i].delisted), avg = idxs.length ? idxs.reduce((a, i) => a + ch[i], 0) / idxs.length : 0;
+    sHdr[id].textContent = 'в среднем ' + pctS1(avg); sHdr[id].className = 'num ' + sgn(avg);
+  }
+}
+
+/* ---------- UI: главное обновление ---------- */
+const chg1m = c => { const h = c.hist; return (c.price / h[Math.max(0, h.length - 1 - 120)] - 1) * 100; };
+function updateUI() {
+  const now = performance.now();
+  const eq = equity(), ret = (eq / START - 1) * 100;
+  $('equity').textContent = money(eq);
+  const rEl = $('ret'); rEl.textContent = pctS(ret); rEl.className = 'ret ' + sgn(ret);
+  $('free').textContent = money(S.balance);
+
+  const ch = S.coins.map(chg1m);
+  const curCat = CATS[S.cat];
+
+  CATS.forEach((k, ci) => {
+    const idxs = CAT_IDX[k.id], live = idxs.filter(i => !S.coins[i].delisted), avg = live.length ? live.reduce((a, i) => a + ch[i], 0) / live.length : 0, e = catEls[ci];
+    e.cc.textContent = pctS1(avg); e.cc.className = 'cc num ' + sgn(avg);
+    e.b.classList.toggle('act', ci === S.cat);
+    e.b.classList.toggle('hot', idxs.some(i => now < S.coins[i].hotUntil));
+    const open = idxs.filter(i => S.pos[S.coins[i].id]);
+    e.b.classList.toggle('has', open.length > 0);
+    if (open.length) e.dot.style.background = open.reduce((a, i) => a + pnlOf(S.pos[S.coins[i].id], S.coins[i].price), 0) >= 0 ? 'var(--g)' : 'var(--r)';
+  });
+  S.coins.forEach((c, i) => {
+    const e = chipEls[i], vis = c.cat === curCat.id;
+    e.b.style.display = vis ? '' : 'none';
+    if (!vis) return;
+    if (e.sym !== c.sym) { e.sym = c.sym; e.cs.textContent = c.sym; e.b.style.setProperty('--c', c.color); }
+    e.nw.style.display = now < c.newUntil ? '' : 'none';
+    e.cp.textContent = fmtS(c.price);
+    if (c.delisted) { e.cc.textContent = 'ДЕЛИСТИНГ'; e.cc.className = 'cc num dl'; }
+    else { e.cc.textContent = pctS1(ch[i]); e.cc.className = 'cc num ' + sgn(ch[i]); }
+    e.b.classList.toggle('act', i === S.sel);
+    e.b.classList.toggle('hot', now < c.hotUntil);
+    const p = S.pos[c.id];
+    e.b.classList.toggle('has', !!p);
+    if (p) e.dot.style.background = pnlOf(p, c.price) >= 0 ? 'var(--g)' : 'var(--r)';
+  });
+
+  const c = S.coins[S.sel], h = c.hist;
+  $('cSym').innerHTML = c.sym + ' / USD' + (c.beta >= 0.1 ? ' <span class="fol">↔LBTC ×' + c.beta + '</span>' : '');
+  const ct = $('cType');
+  if (c.delisted) { ct.textContent = '⛔ ДЕЛИСТИНГ · ' + Math.max(0, Math.ceil((c.delistAt - now) / 1000)) + ' с'; ct.className = 'ctype dn'; }
+  else { ct.textContent = curCat.icon + ' ' + c.name + ' · ' + curCat.note; ct.className = 'ctype'; }
+  $('btnInfo').classList.toggle('on', infoOpen);
+  $('info').hidden = !infoOpen;
+  if (infoOpen) { const k = c.sym + '|' + c.info.desc; if (k !== infoKey) { infoKey = k; renderInfo(c); } }
+  const pe = $('price'), prevP = h[h.length - 2];
+  pe.textContent = fmtP(c.price);
+  pe.className = 'price ' + (c.price > prevP ? 'up' : c.price < prevP ? 'dn' : '');
+  const ce = $('chg'); ce.textContent = pctS(ch[S.sel]) + ' · 1 мин'; ce.className = 'chg ' + sgn(ch[S.sel]);
+
+  const p = S.pos[c.id];
+  $('tradePanel').hidden = !!p;
+  $('posPanel').hidden = !p;
+
+  if (!p) {
+    levBtns.forEach((b, i) => b.classList.toggle('on', LEVS[i] === S.lev));
+    pctBtns.forEach((b, i) => b.classList.toggle('on', PCTS[i] === S.pct));
+    const m = orderMargin();
+    const locked = !!(c.delisted || c.crash);
+    $('szInfo').textContent = locked ? '⛔ Торги по монете остановлены' : 'x' + S.lev + ' · маржа ' + money(m) + ' · объём ' + money(m * S.lev) + ' · ликвидация при −' + (100 / S.lev) + '%';
+    $('btnLong').disabled = $('btnShort').disabled = m < MINM || locked;
+  } else {
+    const pnl = pnlOf(p, c.price), pc = pnl / p.margin * 100;
+    const b = $('pBadge'); b.textContent = (p.side > 0 ? 'LONG' : 'SHORT') + ' x' + p.lev; b.className = 'badge ' + (p.side > 0 ? 'l' : 's');
+    $('pSym').textContent = c.sym;
+    $('pEntry').textContent = fmtP(p.entry);
+    const pn = $('pPnl'); pn.textContent = money(pnl, true); pn.className = 'pnl ' + sgn(pnl);
+    const pp = $('pPct'); pp.textContent = pctS(pc); pp.className = 'pct ' + sgn(pnl);
+    $('pGauge').style.left = (clamp((pc + 100) / 200, 0, 1) * 100) + '%';
+    $('pLiq').textContent = 'ликв. ' + fmtP(liqPrice(p));
+    const box = $('posPanel'); box.classList.toggle('win', pnl > 0); box.classList.toggle('lose', pnl < 0);
+    $('btnClose').textContent = 'Закрыть сделку · ' + money(Math.max(0, p.margin + pnl));
+  }
+  updateNewsBar(now);
+  if (sOpen) renderSheet(ch);
+}
+
+/* ---------- график ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d'), cw = $('cw');
+let dpr = 1, lastSel = -1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.max(1, Math.round(cw.clientWidth * dpr));
+  cv.height = Math.max(1, Math.round(cw.clientHeight * dpr));
+}
+new ResizeObserver(resize).observe(cw);
+window.addEventListener('resize', resize);
+
+function draw(now) {
+  requestAnimationFrame(draw);
+  const W = cw.clientWidth, H = cw.clientHeight;
+  if (!W || !H) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const c = S.coins[S.sel], hist = c.hist, L = hist.length - 1;
+  const t = clamp((now - S.lastTick) / TICK, 0, 1);
+  const padL = 4, padR = 66, padT = 14, padB = 12;
+  const pw = W - padL - padR, ph = H - padT - padB, right = padL + pw, dx = pw / (VIS - 1);
+  const lead = hist[L - 1] + (hist[L] - hist[L - 1]) * t;
+  const j0 = Math.max(0, L - VIS);
+
+  let mn = lead, mx = lead;
+  for (let j = j0; j < L; j++) { const v = hist[j]; if (v < mn) mn = v; if (v > mx) mx = v; }
+  const p = S.pos[c.id];
+  if (p) { mn = Math.min(mn, p.entry); mx = Math.max(mx, p.entry); }
+  const pad = (mx - mn) * 0.15;
+  let tmn = Math.max(mn - pad, 0), tmx = mx + pad;
+  const minR = lead * 0.002;
+  if (tmx - tmn < minR) { const m = (tmx + tmn) / 2; tmn = m - minR / 2; tmx = m + minR / 2; }
+  if (c.vmin === undefined || lastSel !== S.sel) { c.vmin = tmn; c.vmax = tmx; lastSel = S.sel; }
+  c.vmin += (tmn - c.vmin) * 0.18; c.vmax += (tmx - c.vmax) * 0.18;
+  const vmin = c.vmin, vmax = c.vmax;
+  const Y = v => padT + (vmax - v) / (vmax - vmin) * ph;
+
+  // сетка
+  ctx.font = '11px -apple-system,Segoe UI,Roboto,sans-serif';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const v = vmin + (vmax - vmin) * i / 4, y = Y(v);
+    ctx.strokeStyle = 'rgba(43,49,57,.7)';
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(right, y); ctx.stroke();
+    ctx.fillStyle = '#5e6673'; ctx.fillText(fmtP(v), right + 6, y);
+  }
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(padL, 0, pw + 1, H); ctx.clip();
+
+  // отметки новостей (локальные — на своей монете, секторные — на монетах сектора, глобальные — везде)
+  for (const m of S.marks) {
+    if (m.coin && m.coin !== c.id) continue;
+    if (m.cat && m.cat !== c.cat) continue;
+    const x = right - ((S.tickN - m.id) - 1 + t) * dx;
+    if (x < padL || x > right) continue;
+    ctx.strokeStyle = 'rgba(240,185,11,.45)'; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#f0b90b'; ctx.textAlign = 'center'; ctx.fillText('⚡', x, padT - 3); ctx.textAlign = 'left';
+  }
+
+  // линия
+  const up = lead >= hist[j0];
+  const col = up ? '#0ecb81' : '#f6465d';
+  const xs = j => right - ((L - 1 + t) - j) * dx;
+  ctx.beginPath();
+  for (let j = j0; j < L; j++) { const x = xs(j), y = Y(hist[j]); j === j0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.lineTo(right, Y(lead));
+  ctx.lineJoin = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
+  ctx.lineTo(right, H - padB); ctx.lineTo(xs(j0), H - padB); ctx.closePath();
+  const g = ctx.createLinearGradient(0, padT, 0, H - padB);
+  g.addColorStop(0, up ? 'rgba(14,203,129,.28)' : 'rgba(246,70,93,.28)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fill();
+
+  // линии входа / ликвидации
+  const hline = (v, color, label) => {
+    if (v < vmin || v > vmax) return;
+    const y = Y(v);
+    ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(right, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(label, padL + 4, y - 8);
+  };
+  if (p) { hline(p.entry, '#f0b90b', 'ВХОД'); hline(liqPrice(p), '#f6465d', 'ЛИКВИДАЦИЯ'); }
+
+  // текущая цена
+  const yc = Y(lead);
+  ctx.strokeStyle = col; ctx.globalAlpha = .55; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+  ctx.beginPath(); ctx.moveTo(padL, yc); ctx.lineTo(right, yc); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  const pulse = 4 + Math.sin(now / 220) * 1.6;
+  ctx.fillStyle = col; ctx.globalAlpha = .3; ctx.beginPath(); ctx.arc(right, yc, pulse + 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(right, yc, 4, 0, 7); ctx.fill();
+  ctx.restore();
+
+  // ярлык цены
+  const ly = clamp(yc, padT + 9, H - padB - 9);
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(right + 3, ly - 9, padR - 5, 18, 4) : ctx.rect(right + 3, ly - 9, padR - 5, 18); ctx.fill();
+  ctx.fillStyle = up ? '#03180f' : '#fff'; ctx.textAlign = 'left';
+  ctx.fillText(fmtP(lead), right + 6, ly);
+}
+
+/* ---------- старт ---------- */
+init();
+resize();
+updateUI();
+setInterval(tick, TICK);
+requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
