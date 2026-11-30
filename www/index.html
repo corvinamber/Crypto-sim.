@@ -25,6 +25,12 @@ button:active{transform:scale(.97)}
 .ret{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .ibtn{width:40px;height:40px;border-radius:10px;background:var(--p);color:var(--dm);font-size:18px;flex:none}
 .ibtn.mk{color:var(--y);border:1px solid #4a3d0c;font-size:20px}
+.ibtn.snd{font-size:18px;line-height:1}
+.eq,.eqv,.lbl{white-space:nowrap}.eq{overflow:hidden}
+.eqr{flex:none;white-space:nowrap}
+.fs{display:none}
+.csym{overflow:hidden;text-overflow:ellipsis}
+.ibtn.snd.off{opacity:.55}
 .ibtn.armed{background:var(--r);color:#fff;font-size:11px;font-weight:700}
 
 /* scroll area */
@@ -179,6 +185,14 @@ button:active{transform:scale(.97)}
 .news.rug .ntext{color:var(--r)}
 @keyframes rugp{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px rgba(246,70,93,.6)}}
 
+/* узкие телефоны (≈360 px): три кнопки в шапке + баланс помещаются в одну строку */
+@media (max-width:380px){
+  .top{gap:6px;padding:6px 10px 2px}
+  .ibtn{width:36px;height:36px}
+  .eqv{font-size:19px}.eqr{font-size:11px}.ret{font-size:13px}
+  .lbl .q,.fw{display:none}.fs{display:inline}
+  .fol{display:none}
+}
 @media (max-height:700px){
   .eqv{font-size:20px}.ntext{font-size:14px}.price{font-size:20px}.big{height:54px}.seg button{height:36px}
   .pnl{font-size:25px}.cw{flex-basis:140px}.nhint{display:none}.nbar{margin-top:5px}.cat{padding:4px 2px 3px}.chip{padding:4px 3px 3px}
@@ -189,13 +203,14 @@ button:active{transform:scale(.97)}
 <div id="app">
   <header class="top">
     <div class="eq">
-      <div class="lbl">Баланс (эквити)</div>
+      <div class="lbl">Баланс <span class="q">(эквити)</span></div>
       <div id="equity" class="eqv">$1.0000</div>
     </div>
     <div class="eqr">
       <div id="ret" class="ret">0.00%</div>
-      <div>Свободно: <b id="free" class="num">$1.0000</b></div>
+      <div><span class="fw">Свободно:</span><span class="fs">Своб.:</span> <b id="free" class="num">$1.0000</b></div>
     </div>
+    <button id="btnSound" class="ibtn snd" aria-label="Фоновая музыка" aria-pressed="true">🔊</button>
     <button id="btnMarket" class="ibtn mk" aria-label="Список рынка">☰</button>
     <button id="reset" class="ibtn" aria-label="Сброс">↺</button>
   </header>
@@ -316,7 +331,7 @@ const C = (cat, sym, name, base, sigma, jumpP, jumpS, beta, sv, color, x) =>
   Object.assign({ cat, id: sym.toLowerCase(), sym, name, base, sigma, jumpP, jumpS, revert: 0, beta, sv, lm: 1, w: 1, color }, x || {});
 const COINS = [
   // Главная
-  C('main','LBTC','Местный Биткоин', 68400, .0022,.008,.012, 0,   1,    '#f7931a', { w: 3 }),
+  C('main','LBTC','Местный Биткоин', 68000, .0022,.008,.012, 0,   1,    '#f7931a', { w: 3 }),
   // ИИ и Технологии
   C('ai','NOVA','Nova AI',       24.5,  .0032,.012,.018, .60, 1,    '#5b8cff'),
   C('ai','CRTX','Cortex Net',    8.4,   .0036,.013,.020, .55, 1.1,  '#4fc3f7'),
@@ -428,7 +443,7 @@ const GLOBAL = [
   { t:'Крупная страна запретила торговлю криптовалютой', fx:{main:-8, ai:-15, game:-18, defi:-6, meme:-26}, shape:'out' }
 ];
 /* редкое событие: мощный рост всего рынка 20 секунд */
-const HALVING = { t:'Халвинг Биткоина! Награда майнерам сокращена вдвое — рынок охватила эйфория', fx:{main:45, ai:40, game:45, defi:8, meme:70} };
+const HALVING = { t:'Халвинг Биткоина! Награда майнерам сокращена вдвое — рынок охватила эйфория', fx:{main:30, ai:40, game:45, defi:8, meme:70} };
 /* восстановление после плохих глобальных новостей: LBTC отскакивает быстро и почти полностью */
 const REC = { main:{share:.75, n:16}, defi:{share:.6, n:20}, ai:{share:.25, n:32}, game:{share:.25, n:32}, meme:{share:.2, n:32} };
 
@@ -542,12 +557,59 @@ function makeListing(cat, now) {
   const sc = Math.random() < (active >= 3 ? 0 : [0.7, 0.45, 0.2][active]);
   c.info = makeInfo(c, sc);
   if (sc) armScam(c, S.tickN);
+  c.band = sc ? null : makeBand(c);
   return c;
 }
 let infoOpen = false, infoKey = '';
 function renderInfo(c) {
   const rows = c.info.rows.map(r => '<div class="ik' + (r[3] ? ' w' : '') + '"><span>' + r[0] + '</span><b class="lv' + r[2] + '">' + r[1] + '</b></div>').join('');
   $('info').innerHTML = '<div class="idesc">«' + c.info.desc + '»</div><div class="igrid">' + rows + '</div>';
+}
+
+/* ---------- «справедливая цена», возврат к среднему и мягкие границы ----------
+   Без этого рост от новостей и халвингов копился бы бесконечно (цена — экспонента от суммы доходностей).
+   LBTC: справедливая цена 68 000, коридор 25 000–145 000.
+   Остальные монеты: справедливая цена = стартовая, широкий коридор от ×0.2 до ×5, возврат слабее. */
+function makeBand(c) {
+  if (c.id === 'lbtc') return { fair: 68000, lo: 25000, hi: 145000, k0: 0.0024, k1: 0.007, wave: true, waveCool: 0, toastAt: 0 };
+  if (c.id === 'usdx') return null;                         // стейблкоин держит привязку собственным механизмом
+  return { fair: c.base, lo: c.base * 0.2, hi: c.base * 5, k0: 0.0007, k1: 0.003, wave: false };
+}
+/* «удалённость» цены от справедливой: x = ln(P/fair), u = доля пути до границы коридора (0…1) */
+function bandPos(c) {
+  const b = c.band, x = Math.log(c.price / b.fair);
+  const L = x >= 0 ? Math.log(b.hi / b.fair) : -Math.log(b.lo / b.fair);
+  return { x, L, u: Math.min(Math.abs(x) / L, 1.3) };
+}
+/* возврат к среднему: чем дальше от справедливой цены, тем сильнее тянет обратно (сила растёт с квадратом удалённости) */
+function meanRev(c) {
+  const b = c.band, q = bandPos(c);
+  return -(b.k0 + b.k1 * q.u * q.u) * q.x;
+}
+/* у границ коридора новости «выдыхаются»: за 60% пути пампы (у нижней границы — дампы) плавно гаснут до нуля */
+function damp(c, v) {
+  if (!c.band || v === 0) return v;
+  const q = bandPos(c);
+  if ((v > 0) !== (q.x > 0) || q.x === 0) return v;
+  return v * clamp(1 - (Math.abs(q.x) - 0.6 * q.L) / (0.4 * q.L), 0, 1);
+}
+/* фиксация прибыли крупными игроками (сверху) и выкуп просадки (снизу): вероятность растёт с удалённостью */
+function maybeWave(c, now) {
+  const b = c.band; if (!b || !b.wave) return;
+  const q = bandPos(c);
+  if (q.u < 0.2 || now < b.waveCool) return;
+  if (Math.random() < 0.05 * q.u * q.u) {
+    const mag = rnd(3, 7) * (0.6 + q.u);                      // размер волны, %
+    pushEff(c.id, q.x > 0 ? -mag : mag, irnd(4, 8), 'in');    // локальный эффект: остальные монеты следуют за LBTC
+    b.waveCool = now + 8000;
+    if (now > b.toastAt) { b.toastAt = now + 14000; toast(q.x > 0 ? '🐋 Крупные игроки фиксируют прибыль по LBTC' : '🛟 Крупные игроки выкупают просадку LBTC', 'y'); }
+  }
+}
+
+/* после окончания новости LBTC постепенно стабилизируется: часть пампа откатывается (фиксация прибыли),
+   часть дампа отыгрывается (выкуп просадки) — плавно, без второго рывка */
+function aftermath(coinId, p, share, afterTicks, over, g) {
+  S.effects.push({ coin: coinId, total: -Math.log(1 + p / 100) * share, k: 0, n: over, f: ease.out, g: !!g, delay: afterTicks });
 }
 
 /* ---------- состояние ---------- */
@@ -588,7 +650,7 @@ function init() {
     for (let j = 0; j < pool.length; j++) { if ((r -= wts[j]) < 0) { pick = pool[j]; break; } }
     chosen.add(pick);
   }
-  cs.forEach((c, i) => { const sc = chosen.has(i); c.info = makeInfo(c, sc); if (sc) armScam(c, 0); });
+  cs.forEach((c, i) => { const sc = chosen.has(i); c.info = makeInfo(c, sc); if (sc) armScam(c, 0); c.band = sc ? null : makeBand(c); });
   const catSel = {}; CATS.forEach(k => catSel[k.id] = CAT_IDX[k.id][0]);
   const now = performance.now();
   S = {
@@ -641,7 +703,11 @@ function fireNews(now, force) {
   if (kind === 'halving') {                                // ХАЛВИНГ: рост всего рынка 20 с
     S.lastHalv = now; n = Math.round(20000 / TICK);
     text = HALVING.t; avg = 1;
-    for (const c of S.coins) { pushEff(c.id, HALVING.fx[c.cat] * c.sv, n, 'in', { g: true }); c.hotUntil = now + 20000; }
+    for (const c of S.coins) {
+      const p = HALVING.fx[c.cat] * c.sv;
+      pushEff(c.id, p, n, 'in', { g: true }); c.hotUntil = now + 20000;
+      if (c.cat === 'main') aftermath(c.id, p, 0.5, n, 40, true);
+    }
     hint = '🔥 Мощный рост всего рынка — 20 секунд';
     gap = rnd(22000, 26000); target = { type: 'market', mode: 'up' };
   } else if (kind === 'global') {                          // глобальная: затрагивает все 20 монет
@@ -654,7 +720,7 @@ function fireNews(now, force) {
       if (bad) {                                           // отскок стартует, когда падение закончилось
         const r = REC[c.cat];
         S.effects.push({ coin: c.id, total: -Math.log(1 + p / 100) * r.share, k: 0, n: r.n, f: ease.out, g: true, delay: n + (c.cat === 'main' ? 0 : 4) });
-      }
+      } else if (c.cat === 'main') aftermath(c.id, p, 0.45, n, 40, true);
       c.hotUntil = now + 10000;
     }
     if (bad) hint = '🛡 LBTC падает меньше рисковых монет и отскочит быстрее всех';
@@ -684,6 +750,7 @@ function fireNews(now, force) {
     const g = pickDistinct(hypeMode ? HYPE : LOCAL[c.cat], c); const it = g.it; text = g.txt;
     const p = it.p * c.lm; avg = p;
     pushEff(c.id, p, n, it.shape || 'in');
+    if (c.id === 'lbtc') aftermath(c.id, p, 0.35, n, 30, false);
     if (pumping && hypeMode && Math.random() < 0.55) { S.forceNext = c.id; gap = rnd(5000, 8000); }   // хайп-новости идут подряд
     c.hotUntil = now + 10000;
     scope = c.sym; markCoin = c.id; cat = CATM[c.cat];
@@ -812,10 +879,17 @@ function tick() {
   S.tickN++;
   const sn = secNoise(), raw = {}, loc = {}, glo = {};
   for (const c of S.coins) { raw[c.id] = stepRaw(c) + sn[c.cat]; loc[c.id] = 0; glo[c.id] = 0; }
+  maybeWave(S.coins[0], now);                              // коррекции и отскоки LBTC
   for (const e of S.effects) {
     if (e.delay > 0) continue;
     const v = e.total * (e.f((e.k + 1) / e.n) - e.f(e.k / e.n));
     if (e.g) glo[e.coin] += v; else loc[e.coin] += v;
+  }
+  const rev = {};
+  for (const c of S.coins) {                               // возврат к среднему + затухание новостей у границ коридора
+    const live = c.band && !c.delisted && !c.crash && !(c.scam && c.scam.state === 'pump');
+    rev[c.id] = live ? meanRev(c) : 0;
+    if (live) { loc[c.id] = damp(c, loc[c.id]); glo[c.id] = damp(c, glo[c.id]); }
   }
   // «собственное» движение LBTC (шум + его локальные новости) — его повторяют остальные монеты через 2 с
   S.btcQ.push(raw.lbtc + loc.lbtc);
@@ -839,8 +913,9 @@ function tick() {
     const sc = c.scam;
     let r;
     if (sc && sc.state === 'pump') r = sc.drift + gauss() * c.sigma * 0.22 + loc[c.id] + 0.3 * glo[c.id] + 0.2 * c.beta * lagged;   // гладкий рост почти без откатов
-    else r = raw[c.id] + loc[c.id] + glo[c.id] + (c.beta ? c.beta * lagged : 0);
+    else r = raw[c.id] + loc[c.id] + glo[c.id] + (c.beta ? c.beta * lagged : 0) + rev[c.id];
     c.price = Math.max(c.base * 1e-4, c.price * Math.exp(r));
+    if (c.band) c.price = clamp(c.price, c.band.lo, c.band.hi);      // страховка: цена не покидает коридор
     c.hist.push(c.price); if (c.hist.length > HMAX) c.hist.shift();
     if (sc) {
       if (sc.state === 'idle' && S.tickN >= sc.pumpStart) { sc.state = 'pump'; sc.p0 = c.price; }
@@ -1147,15 +1222,44 @@ function draw(now) {
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fill();
 
-  // линии входа / ликвидации
-  const hline = (v, color, label) => {
-    if (v < vmin || v > vmax) return;
-    const y = Y(v);
-    ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.setLineDash([6, 4]);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(right, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(label, padL + 4, y - 8);
-  };
-  if (p) { hline(p.entry, '#f0b90b', 'ВХОД'); hline(liqPrice(p), '#f6465d', 'ЛИКВИДАЦИЯ'); }
+  // линии входа / ликвидации + плашки без наложений:
+  // «ВХОД» держится у левого края, «ЛИКВИДАЦИЯ» — у правого; плюс проверка пересечений по вертикали
+  if (p) {
+    const FONT = '700 10px -apple-system,Segoe UI,Roboto,sans-serif', LH = 16;
+    const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+    const yPrice = Y(lead);
+    const items = [];
+    const addLine = (v, color, text, side, pref) => {
+      if (v < vmin || v > vmax) return;
+      const y = Y(v);
+      ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(right, y); ctx.stroke(); ctx.setLineDash([]);
+      items.push({ text, color, side, y, pref });
+    };
+    const liqP = liqPrice(p);
+    addLine(p.entry, '#f0b90b', 'ВХОД', 'left', liqP < p.entry ? 'up' : 'down');
+    addLine(liqP, '#f6465d', 'ЛИКВИДАЦИЯ', 'right', liqP < p.entry ? 'down' : 'up');   // плашка уходит в сторону от линии входа
+    ctx.font = FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const boxes = [{ x0: right - 16, x1: right + 8, y0: yPrice - 10, y1: yPrice + 10 }];   // не закрываем точку текущей цены
+    for (const it of items) {
+      const w = ctx.measureText(it.text).width + 10;
+      const x0 = it.side === 'left' ? padL + 4 : right - 6 - w, x1 = x0 + w;
+      const offs = it.pref === 'up' ? [-11, 11, -29, 29] : [11, -11, 29, -29];
+      let box = null;
+      for (const dy of offs) {
+        const cy = it.y + dy, y0 = cy - LH / 2, y1 = cy + LH / 2;
+        if (y0 < padT - 2 || y1 > H - padB + 2) continue;
+        if (boxes.some(b => x0 < b.x1 && x1 > b.x0 && y0 < b.y1 && y1 > b.y0)) continue;
+        box = { x0, x1, y0, y1, cy }; break;
+      }
+      if (!box) { const cy = clamp(it.y + offs[0], padT + LH / 2, H - padB - LH / 2); box = { x0, x1, y0: cy - LH / 2, y1: cy + LH / 2, cy }; }
+      boxes.push(box);
+      ctx.fillStyle = 'rgba(11,14,17,.85)'; rr(box.x0, box.y0, w, LH, 5); ctx.fill();
+      ctx.strokeStyle = it.color; ctx.lineWidth = 1; rr(box.x0, box.y0, w, LH, 5); ctx.stroke();
+      ctx.fillStyle = it.color; ctx.fillText(it.text, box.x0 + 5, box.cy + 0.5);
+    }
+    ctx.font = '11px -apple-system,Segoe UI,Roboto,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  }
 
   // текущая цена
   const yc = Y(lead);
@@ -1173,6 +1277,191 @@ function draw(now) {
   ctx.fillStyle = up ? '#03180f' : '#fff'; ctx.textAlign = 'left';
   ctx.fillText(fmtP(lead), right + 6, ly);
 }
+
+/* ---------- фоновая музыка: бесконечный lo-fi / ambient на чистом Web Audio API ----------
+   Никаких файлов и ссылок: пад из мягких осцилляторов, редкие ноты минорной пентатоники,
+   «плёночное» шипение, лёгкое эхо и реверберация. Аккорды идут по кругу, ноты каждый раз случайные. */
+const Music = (() => {
+  const mtof = n => 440 * Math.pow(2, (n - 69) / 12);        // MIDI → Гц
+  const CH = 8;                                              // длина аккорда, секунд
+  const LEVEL = 0.5;                                         // общая громкость (тихо и комфортно)
+  /* Am9 – Fmaj9 – Cmaj9 – G6. pent — ноты ля-минорной пентатоники (A C D E G), согласованные с аккордом */
+  const CHORDS = [
+    { root: 45, pad: [57, 60, 64, 67, 71], pent: [69, 72, 74, 76, 79, 81] },
+    { root: 41, pad: [53, 57, 60, 64, 67], pent: [69, 72, 74, 76, 79, 81] },
+    { root: 48, pad: [52, 55, 59, 62, 64], pent: [72, 74, 76, 79, 81, 84] },
+    { root: 43, pad: [50, 55, 59, 62, 64], pent: [67, 69, 74, 76, 79, 81] }
+  ];
+
+  /* синтезированная «комната»: затухающий приглушённый шум */
+  function makeImpulse(ctx, sec) {
+    const len = Math.floor(ctx.sampleRate * sec), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch); let y = 0;
+      for (let i = 0; i < len; i++) { y += 0.28 * ((Math.random() * 2 - 1) - y); d[i] = y * Math.pow(1 - i / len, 2.6); }
+    }
+    return buf;
+  }
+  /* шипение плёнки и редкие потрескивания (очень тихо) */
+  function makeVinyl(ctx) {
+    const len = Math.floor(ctx.sampleRate * 6), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    let y = 0;
+    for (let i = 0; i < len; i++) { y += 0.05 * ((Math.random() * 2 - 1) - y); d[i] = y * 0.6; }
+    for (let k = 0; k < 12; k++) {
+      const at = Math.floor(Math.random() * (len - 80)), a = 0.12 + Math.random() * 0.25;
+      for (let j = 0; j < 40; j++) d[at + j] += (Math.random() * 2 - 1) * a * (1 - j / 40);
+    }
+    return buf;
+  }
+
+  /* граф обработки на любом AudioContext (живой или Offline — для проверки) */
+  function build(ctx) {
+    const g = { nextChord: 0.1, idx: Math.floor(Math.random() * CHORDS.length) };
+    g.master = ctx.createGain(); g.master.gain.value = 0;
+    g.comp = ctx.createDynamicsCompressor();
+    g.comp.threshold.value = -20; g.comp.ratio.value = 3; g.comp.attack.value = 0.03; g.comp.release.value = 0.4;
+    g.master.connect(g.comp); g.comp.connect(ctx.destination);
+
+    // пад: тёплый фильтр с медленным «дыханием»
+    g.padBus = ctx.createGain();
+    g.lp = ctx.createBiquadFilter(); g.lp.type = 'lowpass'; g.lp.frequency.value = 1300; g.lp.Q.value = 0.4;
+    g.padBus.connect(g.lp); g.lp.connect(g.master);
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.06;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 350;
+    lfo.connect(lfoG); lfoG.connect(g.lp.frequency); lfo.start(0);
+
+    // реверберация
+    g.rev = ctx.createConvolver(); g.rev.buffer = makeImpulse(ctx, 3.2);
+    const revOut = ctx.createGain(); revOut.gain.value = 0.55;
+    g.rev.connect(revOut); revOut.connect(g.master);
+    const padRev = ctx.createGain(); padRev.gain.value = 0.55;
+    g.lp.connect(padRev); padRev.connect(g.rev);
+
+    // ноты: сухой сигнал + эхо в долю «с точкой» + реверберация
+    g.noteBus = ctx.createGain();
+    const dry = ctx.createGain(); dry.gain.value = 0.8;
+    g.noteBus.connect(dry); dry.connect(g.master);
+    const dl = ctx.createDelay(2); dl.delayTime.value = 0.375;
+    const fb = ctx.createGain(); fb.gain.value = 0.38;
+    const fbLp = ctx.createBiquadFilter(); fbLp.type = 'lowpass'; fbLp.frequency.value = 1700;
+    const dlOut = ctx.createGain(); dlOut.gain.value = 0.45;
+    g.noteBus.connect(dl); dl.connect(fbLp); fbLp.connect(fb); fb.connect(dl); dl.connect(dlOut); dlOut.connect(g.master);
+    const noteRev = ctx.createGain(); noteRev.gain.value = 0.45;
+    g.noteBus.connect(noteRev); noteRev.connect(g.rev);
+
+    // плёночный шум
+    const src = ctx.createBufferSource(); src.buffer = makeVinyl(ctx); src.loop = true;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500;
+    const vg = ctx.createGain(); vg.gain.value = 0.02;
+    src.connect(hp); hp.connect(vg); vg.connect(g.master); src.start(0);
+    return g;
+  }
+
+  function playChord(ctx, g, c, t) {
+    c.pad.forEach((m, i) => {
+      [-7, 6].forEach(det => {                              // два слегка расстроенных голоса = «плёночная» теплота
+        const o = ctx.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle';
+        o.frequency.value = mtof(m); o.detune.value = det + rnd(-3, 3);
+        const v = ctx.createGain(), peak = 0.045;
+        v.gain.setValueAtTime(0, t);
+        v.gain.linearRampToValueAtTime(peak, t + 2.6);      // медленная атака
+        v.gain.linearRampToValueAtTime(peak * 0.85, t + CH);
+        v.gain.linearRampToValueAtTime(0, t + CH + 3.5);    // долгое затухание
+        o.connect(v); v.connect(g.padBus);
+        o.start(t); o.stop(t + CH + 3.6);
+      });
+    });
+    const b = ctx.createOscillator(); b.type = 'sine'; b.frequency.value = mtof(c.root);   // мягкий бас
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0, t); bg.gain.linearRampToValueAtTime(0.07, t + 1.2); bg.gain.linearRampToValueAtTime(0, t + CH + 1.5);
+    b.connect(bg); bg.connect(g.padBus); b.start(t); b.stop(t + CH + 1.6);
+
+    // редкие ноты пентатоники (в среднем 2 за аккорд, не чаще раза в 1.6 с)
+    const times = [0, 1, 2].map(() => t + 1.2 + Math.random() * (CH - 2.2)).sort((a, b2) => a - b2);
+    let last = -99;
+    for (const nt of times) {
+      if (nt - last < 1.6 || Math.random() > 0.72) continue;
+      last = nt; playNote(ctx, g, c.pent[Math.floor(Math.random() * c.pent.length)], nt);
+    }
+  }
+  function playNote(ctx, g, midi, t) {
+    const f = mtof(midi), v = ctx.createGain();
+    v.gain.setValueAtTime(0.0001, t);
+    v.gain.exponentialRampToValueAtTime(0.085, t + 0.02);   // мягкий «пик»
+    v.gain.exponentialRampToValueAtTime(0.0005, t + 4.2);   // долгий хвост
+    const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2;
+    const g2 = ctx.createGain(); g2.gain.value = 0.22;      // тихий обертон — колокольчатый тембр
+    o1.connect(v); o2.connect(g2); g2.connect(v);
+    let out = v;
+    if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = rnd(-0.45, 0.45); v.connect(pn); out = pn; }
+    out.connect(g.noteBus);
+    o1.start(t); o2.start(t); o1.stop(t + 4.3); o2.stop(t + 4.3);
+  }
+  function scheduleAhead(ctx, g, until) {
+    while (g.nextChord < until) {
+      playChord(ctx, g, CHORDS[g.idx % CHORDS.length], g.nextChord);
+      g.idx++; g.nextChord += CH;
+    }
+  }
+
+  /* ---- управление ---- */
+  let ctx = null, g = null, timer = 0, enabled = true, up = false, stopT = 0;
+  const tick = () => { if (ctx && g && ctx.state === 'running') scheduleAhead(ctx, g, ctx.currentTime + 6); };
+
+  /* запуск/возобновление. Вызывается из жеста пользователя (тап) — так требуют мобильные браузеры */
+  function ensure() {
+    if (!enabled) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      clearTimeout(stopT);
+      if (!ctx) { ctx = new AC(); g = build(ctx); }
+      if (ctx.state !== 'running') { const pr = ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
+      if (!timer) { g.nextChord = Math.max(g.nextChord, ctx.currentTime + 0.2); timer = setInterval(tick, 500); }
+      tick();
+      if (!up) { up = true; g.master.gain.cancelScheduledValues(ctx.currentTime); g.master.gain.setTargetAtTime(LEVEL, ctx.currentTime, 1.4); }   // плавное появление
+    } catch (e) {}
+  }
+  function stop() {
+    if (!ctx || !g) return;
+    up = false;
+    try {
+      g.master.gain.cancelScheduledValues(ctx.currentTime);
+      g.master.gain.setTargetAtTime(0, ctx.currentTime, 0.2);                  // плавное затухание
+      clearTimeout(stopT);
+      stopT = setTimeout(() => { if (!enabled && ctx && ctx.state === 'running') ctx.suspend(); }, 900);
+    } catch (e) {}
+  }
+  return {
+    get enabled() { return enabled; },
+    set(on) { enabled = !!on; if (enabled) ensure(); else stop(); },
+    ensure,
+    suspend() { if (ctx && ctx.state === 'running') ctx.suspend(); },            // вкладка скрыта — экономим батарею
+    resume() { if (enabled && ctx) ensure(); },
+    _dbg() { return { ctx, g, up, timer }; },
+    _offline(octx) { const og = build(octx); og.master.gain.value = LEVEL; scheduleAhead(octx, og, octx.length / octx.sampleRate); return og; }
+  };
+})();
+
+/* кнопка звука: одним тапом включает и выключает музыку; выбор запоминается */
+(function () {
+  const btn = $('btnSound');
+  try { if (localStorage.getItem('cryptosim_sound') === '0') Music.set(false); } catch (e) {}
+  const paint = () => { const on = Music.enabled; btn.textContent = on ? '🔊' : '🔇'; btn.classList.toggle('off', !on); btn.setAttribute('aria-pressed', String(on)); btn.title = on ? 'Выключить музыку' : 'Включить музыку'; };
+  btn.onclick = () => {
+    Music.set(!Music.enabled); paint(); vib(8);
+    try { localStorage.setItem('cryptosim_sound', Music.enabled ? '1' : '0'); } catch (e) {}
+  };
+  paint();
+  /* первое касание экрана «разблокирует» звук (правила автозапуска мобильных браузеров);
+     слушатели остаются навсегда — они же возобновляют звук после системных прерываний */
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
+    if (e.target && e.target.closest && e.target.closest('#btnSound')) return;
+    Music.ensure();
+  }, { passive: true }));
+  document.addEventListener('visibilitychange', () => { document.hidden ? Music.suspend() : Music.resume(); });
+})();
 
 /* ---------- старт ---------- */
 init();
