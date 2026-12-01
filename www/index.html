@@ -103,6 +103,7 @@ button:active{transform:scale(.97)}
 .bottom{flex:none;background:var(--p);border-radius:18px 18px 0 0;padding:8px 12px 10px}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
 .seg button{height:38px;border-radius:10px;background:var(--p2);font-weight:700;font-size:15px;border:2px solid transparent}
+.seg button.lock{opacity:.4}
 .seg button.on{border-color:var(--y);color:var(--y);background:#2a2410}
 .szinfo{font-size:11.5px;color:var(--dm);text-align:center;margin:0 0 7px}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -313,7 +314,7 @@ button:active{transform:scale(.97)}
       <div class="bhead">
         <div class="bttl">🏆 Рейтинг трейдеров</div>
         <div id="bSum" class="bsum"></div>
-        <div class="bnote">15 ботов торгуют на тех же ценах · комиссия 3% у всех</div>
+        <div class="bnote">20 ботов торгуют на тех же ценах · комиссия 3% у всех</div>
       </div>
       <div id="bList" class="blist"></div>
     </section>
@@ -410,6 +411,12 @@ button:active{transform:scale(.97)}
 
 /* ---------- настройки ---------- */
 const TICK = 500, START = 1, MINM = 0.0001, HMAX = 400, VIS = 90;
+const TREND_SPEED = 0.5;            // скорость «разгона» монет под действием новостей: вдвое медленнее, чем раньше
+const TRAP_P = 0.3;                // доля новостей-«ловушек»: рывок в сторону новости, затем резкий разворот
+const SQ_MIN = 60000, SQ_MAX = 120000;   // «прострелы китов» раз в 1–2 минуты
+/* лимит плеча по размеру капитала (как на реальных биржах): до $10 000 — x10, до $100 000 — x5, выше — x2 */
+const maxLev = e => e <= 10000 ? 10 : e <= 100000 ? 5 : 2;
+const levFor = (mx, want) => Math.max(...LEVS.filter(l => l <= Math.min(mx, want)));
 const FEE = 0.03;                  // комиссия биржи при закрытии: 3% от возвращаемого капитала
 const LAG = 4;                       // реакция монет на LBTC: 4 тика = 2 секунды
 const LEVS = [1, 2, 5, 10], PCTS = [0.25, 0.5, 0.75, 1];
@@ -799,6 +806,13 @@ function pickDistinct(pool, c) {
   }
   return { it, txt };
 }
+/* новость как «ловушка»: 2 секунды цена идёт в сторону новости, затем резко разворачивается и уходит дальше против неё */
+function newsFx(coin, p, n, shape, extra, trap) {
+  if (!trap) { pushEff(coin, p, n, shape, extra); return; }
+  const L = Math.log(1 + p / 100);
+  S.effects.push(Object.assign({ coin, total: L * 0.5, k: 0, n: 4, f: ease.out, g: false, delay: 0 }, extra));
+  S.effects.push(Object.assign({ coin, total: -L * 1.2, k: 0, n: 6, f: ease.out, g: false, delay: 4 }, extra));
+}
 function pushEff(coin, p, n, shape, extra) {
   S.effects.push(Object.assign({ coin, total: Math.log(1 + p / 100), k: 0, n, f: ease[shape || 'in'], g: false, delay: 0 }, extra));
 }
@@ -813,6 +827,7 @@ function fireNews(now, force) {
     if (S.newsCount >= 3 && now - S.lastHalv > 90000 && Math.random() < 0.06) kind = 'halving';
     else { const r = Math.random(); kind = r < 0.42 ? 'local' : r < 0.78 ? 'sector' : 'global'; }
   }
+  let trap = false;
   let text = '', scope = '', avg = 0, hint = '', gap = rnd(12000, 18000), target = null, markCoin = null, markCat = null, cat = null;
 
   if (kind === 'halving') {                                // ХАЛВИНГ: рост всего рынка 20 с
@@ -829,9 +844,11 @@ function fireNews(now, force) {
     const g = force.idx !== undefined ? { it: GLOBAL[force.idx], txt: GLOBAL[force.idx].t } : pickDistinct(GLOBAL);
     const it = g.it; text = g.txt; avg = it.fx.ai;
     const bad = avg < 0;
+    trap = force.trap !== undefined ? !!force.trap : Math.random() < TRAP_P;
     for (const c of S.coins) {
       const p = it.fx[c.cat] * c.sv;
-      pushEff(c.id, p, n, it.shape || 'in', { g: true });
+      newsFx(c.id, p, n, it.shape || 'in', { g: true }, trap);
+      if (trap) { c.hotUntil = now + 10000; continue; }
       if (bad) {                                           // отскок стартует, когда падение закончилось
         const r = REC[c.cat];
         S.effects.push({ coin: c.id, total: -Math.log(1 + p / 100) * r.share, k: 0, n: r.n, f: ease.out, g: true, delay: n + (c.cat === 'main' ? 0 : 4) });
@@ -845,9 +862,10 @@ function fireNews(now, force) {
     const cid = force.cat || ids[Math.floor(Math.random() * ids.length)];
     cat = CATM[cid];
     const g = force.idx !== undefined ? { it: SECTOR[cid][force.idx], txt: SECTOR[cid][force.idx].t } : pickDistinct(SECTOR[cid]); const it = g.it; text = g.txt; avg = it.p;
+    trap = force.trap !== undefined ? !!force.trap : Math.random() < TRAP_P;
     for (const i of CAT_IDX[cid]) {
       const c = S.coins[i];
-      pushEff(c.id, it.p * c.sv * rnd(0.9, 1.1), n, it.shape || 'in', { g: true });
+      newsFx(c.id, it.p * c.sv * rnd(0.9, 1.1), n, it.shape || 'in', { g: true }, trap);
       c.hotUntil = now + 10000;
     }
     scope = cat.tab; markCat = cid;
@@ -864,8 +882,9 @@ function fireNews(now, force) {
     const hypeMode = force.hype || (pumping && (queued || Math.random() < 0.85)) || (!c.scam && c.cat === 'meme' && Math.random() < 0.22);
     const g = pickDistinct(hypeMode ? HYPE : LOCAL[c.cat], c); const it = g.it; text = g.txt;
     const p = it.p * c.lm; avg = p;
-    pushEff(c.id, p, n, it.shape || 'in');
-    if (c.id === 'lbtc') aftermath(c.id, p, 0.35, n, 30, false);
+    trap = force.trap !== undefined ? !!force.trap : (!(pumping && hypeMode) && Math.random() < TRAP_P);   // хайп скам-монеты — не ловушка, а настоящий пампинг
+    newsFx(c.id, p, n, it.shape || 'in', {}, trap);
+    if (c.id === 'lbtc' && !trap) aftermath(c.id, p, 0.35, n, 30, false);
     if (pumping && hypeMode && Math.random() < 0.55) { S.forceNext = c.id; gap = rnd(5000, 8000); }   // хайп-новости идут подряд
     c.hotUntil = now + 10000;
     scope = c.sym; markCoin = c.id; cat = CATM[c.cat];
@@ -874,10 +893,11 @@ function fireNews(now, force) {
   }
 
   S.lastText = text;
-  S.hint = { coin: markCoin, cat: markCat, dir: avg >= 0 ? 1 : -1, t: now };
+  S.hint = { coin: markCoin, cat: markCat, dir: avg >= 0 ? 1 : -1, t: now, trap };
+  if (S.bots) S.bots.forEach((b, i) => { if (BSTY[BOT_DEFS[i][3]].shark) b.next = Math.min(b.next, now + (trap ? rnd(2500, 3300) : rnd(250, 1300))); });
   S.marks.push({ id: S.tickN, coin: markCoin, cat: markCat });
   if (S.marks.length > 20) S.marks.shift();
-  S.news = { text, scope, start: now, dur: n * TICK, target };
+  S.news = { text, scope, start: now, dur: n * TICK, target, trap };   // trap игроку не показывается
   S.nextNews = now + gap;
 
   const el = $('news');
@@ -915,6 +935,8 @@ function openTrade(side) {
   const c = S.coins[S.sel];
   if (S.pos[c.id] || S.over) return;
   if (c.delisted || c.crash) { toast('Торги по монете остановлены', 'r'); return; }
+  const mx = maxLev(equity());
+  if (S.lev > mx) { S.lev = levFor(mx, S.lev); toast('Лимит плеча при таком капитале — x' + mx, 'y'); }
   const m = orderMargin();
   if (m < MINM) { toast('Недостаточно средств', 'r'); return; }
   S.balance -= m; if (S.balance < 1e-12) S.balance = 0;
@@ -998,16 +1020,37 @@ function replaceCoin(i, now) {
 }
 
 /* ---------- тик симуляции ---------- */
+/* «прострел кита»: мгновенный скачок цены на 12–18% вверх или вниз на случайной монете и возврат за ~2 секунды */
+function startSqueeze(now) {
+  const pool = S.coins.filter(c => c.id !== 'usdx' && !c.delisted && !c.crash);
+  if (!pool.length) return null;
+  const c = pickOf(pool), mag = rnd(0.12, 0.18), up = Math.random() < 0.5;
+  const off0 = Math.log(up ? 1 + mag : 1 - mag);
+  toast('🐋 Прострел кита: ' + c.sym + ' ' + (up ? '+' : '−') + Math.round(mag * 100) + '% и откат', 'y');
+  vib([40, 30, 40]);
+  return { id: c.id, off0, off: off0, k: 0, n: 4 };
+}
 function tick() {
   if (S.over) return;
   const now = performance.now();
   S.tickN++;
+  let sq = null;
+  if (!S.nextSq) S.nextSq = now + rnd(SQ_MIN, SQ_MAX);
+  if (!S.sq && now >= S.nextSq) {
+    S.nextSq = now + rnd(SQ_MIN, SQ_MAX); S.sq = startSqueeze(now);
+    if (S.sq) sq = { id: S.sq.id, d: S.sq.off0 };
+  } else if (S.sq) {
+    const q = S.sq; q.k++;
+    const target = q.k >= q.n ? 0 : q.off0 * (1 - q.k / q.n);
+    sq = { id: q.id, d: target - q.off }; q.off = target;
+    if (q.k >= q.n) S.sq = null;
+  }
   const sn = secNoise(), raw = {}, loc = {}, glo = {};
   for (const c of S.coins) { raw[c.id] = stepRaw(c) + sn[c.cat]; loc[c.id] = 0; glo[c.id] = 0; }
   maybeWave(S.coins[0], now);                              // коррекции и отскоки LBTC
   for (const e of S.effects) {
     if (e.delay > 0) continue;
-    const v = e.total * (e.f((e.k + 1) / e.n) - e.f(e.k / e.n));
+    const v = e.total * TREND_SPEED * (e.f((e.k + 1) / e.n) - e.f(e.k / e.n));
     if (e.g) glo[e.coin] += v; else loc[e.coin] += v;
   }
   const rev = {};
@@ -1039,6 +1082,7 @@ function tick() {
     let r;
     if (sc && sc.state === 'pump') r = sc.drift + gauss() * c.sigma * 0.22 + loc[c.id] + 0.3 * glo[c.id] + 0.2 * c.beta * lagged;   // гладкий рост почти без откатов
     else r = raw[c.id] + loc[c.id] + glo[c.id] + (c.beta ? c.beta * lagged : 0) + rev[c.id];
+    if (sq && sq.id === c.id) r += sq.d;
     c.price = Math.max(c.base * 1e-4, c.price * Math.exp(r));
     if (c.band) c.price = clamp(c.price, c.band.lo, c.band.hi);      // страховка: цена не покидает коридор
     c.hist.push(c.price); if (c.hist.length > HMAX) c.hist.shift();
@@ -1082,17 +1126,29 @@ const BOT_DEFS = [
   ['Копейка', '🪙', 3.40, 'safe'], ['Тихий Костя', '🐢', 5.00, 'safe'],
   ['Дядя Боря', '🧔', 14, 'mid'], ['ШортСтар', '🦈', 46, 'wild'], ['Алгоритм-7', '🤖', 180, 'mid'], ['Мама Лиза', '👵', 720, 'safe'],
   ['Дельта', '📈', 4200, 'mid'], ['Дегенерат', '🎰', 17500, 'wild'], ['Фонд «Север»', '🏛', 64000, 'safe'],
-  ['Кит Нептун', '🐋', 105000, 'mid'], ['Кракен', '🦑', 260000, 'wild'], ['Мегакит', '🐳', 840000, 'safe']
+  ['Кит Нептун', '🐋', 105000, 'mid'], ['Кракен', '🦑', 260000, 'wild'], ['Мегакит', '🐳', 840000, 'safe'],
+  ['Тень Рынка', '🕶', 500000, 'shark'], ['Левиафан', '🐉', 2400000, 'shark'], ['Оракул', '🔮', 9000000, 'shark'],
+  ['Фонд «Атлант»', '🏦', 21000000, 'shark'], ['Сатоши II', '👑', 50000000, 'shark']
 ];
 const BSTY = {
-  safe: { lev: [1, 2],  frac: [.15, .4], hold: [3, 6], act: .5,  yld: .0006,  skill: .85, stop: -.04, hintOnly: true, pool: ['main', 'defi', 'ai'] },
-  mid:  { lev: [2, 3],  frac: [.25, .5],  hold: [3, 6], act: .7,  yld: .00015, skill: .3,  stop: -.3,  pool: ['main', 'ai', 'game', 'defi', 'meme'] },
-  wild: { lev: [4, 8],  frac: [.4, .9],  hold: [2, 4], act: .9,  yld: 0,      skill: .12, stop: -9,   pool: ['meme', 'game', 'meme', 'ai'] }
+  safe: { lev: [1, 2],  frac: [.15, .4], hold: [3, 6], act: .5,  yld: .0014,  skill: .85, stop: -.03, hintOnly: true, pool: ['main', 'defi', 'ai'] },
+  mid:  { lev: [2, 3],  frac: [.25, .5],  hold: [3, 6], act: .7,  yld: .0004,  skill: .3,  stop: -.3,  pool: ['main', 'ai', 'game', 'defi', 'meme'] },
+  wild: { lev: [3, 10], frac: [.4, .9],  hold: [2, 4], act: .9,  yld: 0,      skill: .35, stop: -9,   pool: ['meme', 'game', 'meme', 'ai'] },
+  /* акулы: читают новости (и отличают ловушки), берут x3–x10 и жмут на волнах; лимит плеча для игроков на них не распространяется */
+  shark: { lev: [3, 10], frac: [.5, .9], hold: [2, 3], act: 1, yld: .0002, skill: .9, stop: -.7, shark: true, nocap: true, pool: ['main', 'ai', 'game', 'defi', 'meme'] }
 };
 function makeBots(now) {
   return BOT_DEFS.map(d => ({ cash: d[2], pos: null, prev: d[2], chg: 0, st: '⏳ изучает рынок', stK: '', next: now + rnd(500, 5000), upd: 0 }));
 }
-const botVal = (p, price) => Math.max(0, p.margin * (1 + p.side * p.lev * (price / p.entry - 1)));
+/* стоимость позиции бота. У акул прибыль сделки ограничена «потолком роста» mg (глубина рынка/проскальзывание):
+   чем дальше капитал убежал от графика роста, тем меньше они выжимают из волны — иначе миллионы стали бы миллиардами за минуты */
+const botVal = (p, price) => {
+  const r = p.side * p.lev * (price / p.entry - 1);
+  let g = p.margin * r;
+  if (g > 0 && p.mg !== undefined) g = p.mg > 0 ? p.mg * Math.tanh(g / p.mg) : 0;
+  return Math.max(0, p.margin + g);
+};
+const sharkMG = b => { const m = botEq(b) / b.start, T = 1.8 + 0.12 * Math.pow(S.tickN * TICK / 60000, 0.9); return Math.max(0, 1.35 * T - m) * b.start; };
 const botEq = b => b.cash + (b.pos ? botVal(b.pos, b.pos.last) : 0);
 const botLive = c => !c.delisted && !c.crash;
 const botTxt = (p, extra) => (p.side > 0 ? 'Long' : 'Short') + ' на ' + p.sym + ' x' + p.lev + (extra || '');
@@ -1111,7 +1167,23 @@ function botLiquidate(b, c) {
   b.st = '💥 ликвидирован ' + (rug ? 'на Rug Pull' : drop < -0.03 ? 'на обвале' : 'по плечу x' + p.lev) + ' · ' + p.sym;
   b.stK = 'r'; b.pos = null; b.chg = botEq(b) / b.prev - 1; b.prev = botEq(b); b.upd++;
 }
-function botPick(sty, now) {
+/* акула: сразу идёт по честной новости; на «ловушке» пережидает рывок (~2.5 с) и торгует против него */
+function sharkPick(sty, now, b) {
+  const h = S.hint && now - S.hint.t < 16000 ? S.hint : null;
+  const live = S.coins.filter(c => botLive(c) && c.id !== 'usdx' && !c.scam);
+  if (h && b.hid !== h.t && Math.random() < sty.skill) {
+    if (now - h.t < (h.trap ? 2400 : 0)) return null;
+    let pool = h.coin ? live.filter(c => c.id === h.coin) : h.cat ? live.filter(c => c.cat === h.cat) : live;
+    pool = pool.slice().sort((x, y) => y.sv * (y.lm || 1) - x.sv * (x.lm || 1));
+    const c = pickOf(pool.slice(0, 3));
+    if (c) { b.hid = h.t; return { c, side: h.trap ? -h.dir : h.dir, news: true, lev: irnd(5, 10), fr: rnd(.6, .95), hold: irnd(2, 3) }; }
+  }
+  if (!live.length || Math.random() < .8) return null;           // между волнами — редкие небольшие сделки по импульсу
+  const c = pickOf(live), hh = c.hist, m = c.price / hh[Math.max(0, hh.length - 9)] - 1;
+  return { c, side: m >= 0 ? 1 : -1, news: false, lev: irnd(3, 4), fr: rnd(.06, .12), hold: irnd(1, 2) };
+}
+function botPick(sty, now, b) {
+  if (sty.shark) return sharkPick(sty, now, b);
   const h = S.hint && now - S.hint.t < 14000 ? S.hint : null;
   const poolCoins = () => S.coins.filter(c => botLive(c) && sty.pool.includes(c.cat));
   if (h && Math.random() < sty.skill) {
@@ -1119,6 +1191,11 @@ function botPick(sty, now) {
     if (h.coin) c = S.coins.find(x => x.id === h.coin);
     else if (h.cat) c = pickOf(CAT_IDX[h.cat].map(i => S.coins[i]).filter(botLive));
     else { const pc = poolCoins(); c = h.dir < 0 && sty.pool.includes('main') && sty.act < .8 ? S.coins[0] : pickOf(pc); }
+    if (c && sty.hintOnly) {                                   // осторожные ждут 5 с и идут по фактическому тренду — ловушки к этому моменту уже развернулись
+      const back = Math.round((now - h.t) / TICK), hh = c.hist, m = c.price / hh[Math.max(0, hh.length - 1 - back)] - 1;
+      if (now - h.t >= 5000 && Math.abs(m) > 0.004) return { c, side: m > 0 ? 1 : -1, news: true };
+      return null;
+    }
     if (c && botLive(c)) return { c, side: h.dir, news: true };
   }
   if (sty.hintOnly) return null;
@@ -1141,13 +1218,15 @@ function botAct(b, now, sty) {
     if (b.cash < Math.max(b.start * 0.04, 0.01)) {           // депозит почти сгорел — пополняет и начинает заново
       b.cash = b.start * rnd(.5, 1); b.st = '💸 пополнил депозит'; b.stK = '';
     } else if (Math.random() < sty.act) {
-      const d = botPick(sty, now);
+      const d = botPick(sty, now, b);
       if (d) {
-        const lvs = LEVS.filter(l => l >= sty.lev[0] && l <= sty.lev[1]), lev = pickOf(lvs);
-        const mult = botEq(b) / b.start, sc = mult > 1 ? Math.pow(mult, -0.8) : 1;      // разбогатевшие боты рискуют меньшей долей
-        const margin = b.cash * rnd(sty.frac[0], sty.frac[1]) * sc;
+        const cap = sty.nocap ? 10 : maxLev(botEq(b)), lvs = LEVS.filter(l => l >= sty.lev[0] && l <= Math.min(sty.lev[1], cap));
+        const lev = d.lev || (lvs.length ? pickOf(lvs) : levFor(cap, sty.lev[0]));
+        const mult = botEq(b) / b.start, sc = mult > 1 ? Math.pow(mult, sty.shark ? -0.3 : -0.8) : 1;      // разбогатевшие боты рискуют меньшей долей
+        const margin = b.cash * (d.fr || rnd(sty.frac[0], sty.frac[1])) * sc;
+        const mg0 = sty.shark ? sharkMG(b) : undefined;           // потолок прибыли считаем до списания маржи
         b.cash -= margin;
-        b.pos = { id: d.c.id, sym: d.c.sym, side: d.side, lev, entry: d.c.price, margin, hold: Math.round(rnd(sty.hold[0], sty.hold[1])), age: 0, last: d.c.price };
+        b.pos = { id: d.c.id, sym: d.c.sym, side: d.side, lev, entry: d.c.price, margin, hold: d.hold || Math.round(rnd(sty.hold[0], sty.hold[1])), age: 0, last: d.c.price, ...(mg0 !== undefined ? { mg: mg0 } : {}) };
         b.st = (d.side > 0 ? '🟢 взял ' : '🔴 взял ') + botTxt(b.pos, d.news ? ' 📰' : '');
         b.stK = '';
       }
@@ -1356,6 +1435,13 @@ function updateUI() {
   const now = performance.now();
   const eq = equity(), ret = (eq / START - 1) * 100;
   $('equity').textContent = money(eq);
+  const mxl = maxLev(eq);
+  if (S.lastCap === undefined) S.lastCap = mxl;
+  else if (mxl !== S.lastCap && now > (S.capToast || 0)) {
+    S.capToast = now + 4000;
+    toast(mxl < S.lastCap ? '⚠ Капитал вырос — плечо ограничено до x' + mxl : '🔓 Капитал снизился — доступно плечо до x' + mxl, mxl < S.lastCap ? 'y' : 'g');
+    S.lastCap = mxl;
+  }
   const rEl = $('ret'); rEl.textContent = pctS(ret); rEl.className = 'ret ' + sgn(ret);
   $('free').textContent = money(S.balance);
 
@@ -1413,11 +1499,12 @@ function updateUI() {
   $('posPanel').hidden = !p;
 
   if (!p) {
-    levBtns.forEach((b, i) => b.classList.toggle('on', LEVS[i] === S.lev));
+    if (S.lev > mxl) S.lev = levFor(mxl, S.lev);
+    levBtns.forEach((b, i) => { const lk = LEVS[i] > mxl; b.classList.toggle('on', LEVS[i] === S.lev); b.classList.toggle('lock', lk); b.disabled = lk; b.textContent = 'x' + LEVS[i] + (lk ? '🔒' : ''); });
     pctBtns.forEach((b, i) => b.classList.toggle('on', PCTS[i] === S.pct));
     const m = orderMargin();
     const locked = !!(c.delisted || c.crash);
-    $('szInfo').textContent = locked ? '⛔ Торги по монете остановлены' : 'x' + S.lev + ' · маржа ' + money(m) + ' · объём ' + money(m * S.lev) + ' · ликвидация при −' + (100 / S.lev) + '%';
+    $('szInfo').textContent = locked ? '⛔ Торги по монете остановлены' : 'x' + S.lev + ' · маржа ' + money(m) + ' · объём ' + money(m * S.lev) + ' · ликвидация при −' + (100 / S.lev) + '%' + (mxl < 10 ? ' · лимит плеча x' + mxl : '');
     $('btnLong').disabled = $('btnShort').disabled = m < MINM || locked;
   } else {
     const pnl = pnlOf(p, c.price), pc = pnl / p.margin * 100;
@@ -1857,7 +1944,7 @@ function snapshot() {
     eqH: s.eqH.map(r9), eqStep: s.eqStep, stats: s.stats,
     pLast: s.pLast || '',
     bots: s.bots.map(b => ({ cash: r9(b.cash), prev: r9(b.prev), chg: r9(b.chg), st: b.st, stK: b.stK, next: b.next - now,
-      pos: b.pos ? { id: b.pos.id, sym: b.pos.sym, side: b.pos.side, lev: b.pos.lev, entry: r9(b.pos.entry), margin: r9(b.pos.margin), hold: b.pos.hold, age: b.pos.age, last: r9(b.pos.last) } : null }))
+      pos: b.pos ? { id: b.pos.id, sym: b.pos.sym, side: b.pos.side, lev: b.pos.lev, entry: r9(b.pos.entry), margin: r9(b.pos.margin), hold: b.pos.hold, age: b.pos.age, last: r9(b.pos.last), mg: b.pos.mg } : null }))
   };
 }
 
@@ -1925,9 +2012,9 @@ function botsFromSave(d, now) {
       let pos = null;
       if (x.pos) {
         const p = x.pos;
-        if (typeof p.id !== 'string' || !/^[a-z0-9]{2,8}$/.test(p.id) || !isTxt(p.sym, 8) || (p.side !== 1 && p.side !== -1) || !LEVS.includes(p.lev) ||
+        if (typeof p.id !== 'string' || !/^[a-z0-9]{2,8}$/.test(p.id) || !isTxt(p.sym, 8) || (p.side !== 1 && p.side !== -1) || !Number.isInteger(p.lev) || p.lev < 1 || p.lev > 10 ||
             !['entry', 'margin', 'last'].every(k => isNum(p[k]) && p[k] > 0) || !Number.isInteger(p.hold) || !Number.isInteger(p.age)) return null;
-        pos = { id: p.id, sym: p.sym, side: p.side, lev: p.lev, entry: p.entry, margin: p.margin, hold: p.hold, age: p.age, last: p.last };
+        pos = { id: p.id, sym: p.sym, side: p.side, lev: p.lev, entry: p.entry, margin: p.margin, hold: p.hold, age: p.age, last: p.last, ...(isNum(p.mg) && p.mg >= 0 ? { mg: p.mg } : {}) };
       }
       out.push({ cash: x.cash, prev: x.prev, chg: x.chg, st: x.st, stK: x.stK, pos, next: now + clamp(x.next, 0, 5000), upd: 0 });
     }
