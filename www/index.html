@@ -205,6 +205,19 @@ button:active{transform:scale(.97)}
 @keyframes bflr{0%{background:rgba(246,70,93,.3)}100%{background:var(--p)}}
 #toast2{top:64px;z-index:25}
 
+[hidden]{display:none!important}
+.strip{display:flex;align-items:center;gap:8px;padding:3px 12px;font-size:11px;color:var(--dm);background:#0f1317;border-bottom:1px solid var(--ln);white-space:nowrap}
+.strip b{color:var(--tx)}
+.sbar{flex:1;min-width:30px;height:5px;background:var(--p2);border-radius:3px;overflow:hidden}
+.sbar b{display:block;height:100%;width:0;background:var(--g);transition:width .3s}
+#viewN{color:var(--tx)}
+.ownrow{padding:0 12px 8px;display:flex;flex-direction:column;gap:6px}
+.ownrow button{height:42px;border-radius:12px;background:var(--p2);color:var(--tx);font-weight:700;font-size:14px;border:1px solid var(--ln)}
+.ownrow button.rg{background:#3a1119;color:var(--r);border-color:#5a2029}
+.ownrow button:disabled{opacity:.4}
+#ownInfo{font-size:11.5px;color:var(--dm);text-align:center}
+.over input{width:min(300px,80%);height:46px;border-radius:12px;border:1px solid var(--ln);background:var(--p2);color:var(--tx);padding:0 14px;font-size:16px;text-align:center}
+#mkErr{color:var(--r);min-height:18px}
 /* overlays */
 .over{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:40;gap:10px}
 .over h2{margin:0;font-size:26px;color:var(--r)}
@@ -271,6 +284,7 @@ button:active{transform:scale(.97)}
     <button id="btnMarket" class="ibtn mk" aria-label="Список рынка">☰</button>
     <button id="reset" class="ibtn" aria-label="Сброс">↺</button>
   </header>
+  <div class="strip"><span>🚔 Подозрение SEC: <b id="secT">0%</b></span><i class="sbar"><b id="secB"></b></i><span id="viewN">👁 12 онлайн</span></div>
 
   <div class="scroll">
     <section id="news" class="news">
@@ -308,6 +322,15 @@ button:active{transform:scale(.97)}
     <div id="cw" class="cw">
       <canvas id="cv"></canvas>
       <div id="toast" class="toast"></div>
+    </div>
+
+    <div id="ownRow" class="ownrow" hidden>
+      <button id="btnMk">🪙 Создать свой токен · $50K</button>
+      <div id="ownCtl" class="ownrow" style="padding:0" hidden>
+        <button id="btnAd">📣 Запустить рекламу ($10K)</button>
+        <button id="btnRug" class="rg">💥 Вывести ликвидность (Rug Pull)</button>
+        <div id="ownInfo"></div>
+      </div>
     </div>
 
     <section id="board">
@@ -390,6 +413,14 @@ button:active{transform:scale(.97)}
   </div>
 
   <div id="flash" class="flash"></div>
+  <div id="mk" class="over conf" hidden>
+    <h2>Свой токен</h2>
+    <p>Запуск стоит $50K и попадает в «Мемы». Дальше — реклама ($10K) и, когда решишь, Rug Pull.</p>
+    <input id="mkName" maxlength="20" placeholder="Название, напр. Moon Cat" autocomplete="off">
+    <input id="mkSym" maxlength="6" placeholder="Тикер, 3–6 символов" autocomplete="off">
+    <p id="mkErr"></p>
+    <div class="cbtns"><button id="mkNo" class="ghost">Отмена</button><button id="mkYes">Создать за $50K</button></div>
+  </div>
   <div id="confirm" class="over conf" hidden>
     <h2>Начать заново?</h2>
     <p id="cText">Весь прогресс будет удалён. Игра начнётся с $1.00.</p>
@@ -412,7 +443,7 @@ button:active{transform:scale(.97)}
 /* ---------- настройки ---------- */
 const TICK = 500, START = 1, MINM = 0.0001, HMAX = 400, VIS = 90;
 const TREND_SPEED = 0.5;            // скорость «разгона» монет под действием новостей: вдвое медленнее, чем раньше
-const TRAP_P = 0.3;                // доля новостей-«ловушек»: рывок в сторону новости, затем резкий разворот
+const TRAP_P = 0;                  // ложных новостей больше нет: каждая новость честно двигает цену в указанную сторону
 const SQ_MIN = 60000, SQ_MAX = 120000;   // «прострелы китов» раз в 1–2 минуты
 /* лимит плеча по размеру капитала (как на реальных биржах): до $10 000 — x10, до $100 000 — x5, выше — x2 */
 const maxLev = e => e <= 10000 ? 10 : e <= 100000 ? 5 : 2;
@@ -780,7 +811,8 @@ function init() {
     lev: prev ? prev.lev : 2, pct: prev ? prev.pct : 0.5,
     tickN: 0, lastTick: now, nextNews: now + 4000, over: false, coins: cs,
     view: 'market', bots: makeBots(now), hint: null, pLast: '', pRef: null,
-    eqH: [START], eqStep: 4, stats: { n: 0, wins: 0, best: 0, worst: 0 }
+    eqH: [START], eqStep: 4, stats: { n: 0, wins: 0, best: 0, worst: 0 },
+    sus: 0, lock: 0, v: 12, nextDon: now + rnd(30000, 40000), lastTr: now, own: null
   };
   $('over').hidden = true;
   $('news').className = 'news';
@@ -934,6 +966,7 @@ const orderMargin = () => S.pct >= 1 ? S.balance : S.balance * S.pct;
 function openTrade(side) {
   const c = S.coins[S.sel];
   if (S.pos[c.id] || S.over) return;
+  if (performance.now() < S.lock) { toast('🔒 Проверка регулятора — торги закрыты', 'r'); return; }
   if (c.delisted || c.crash) { toast('Торги по монете остановлены', 'r'); return; }
   const mx = maxLev(equity());
   if (S.lev > mx) { S.lev = levFor(mx, S.lev); toast('Лимит плеча при таком капитале — x' + mx, 'y'); }
@@ -944,6 +977,72 @@ function openTrade(side) {
   toast((side > 0 ? 'LONG' : 'SHORT') + ' x' + S.lev + ' · ' + c.sym + ' открыт', side > 0 ? 'g' : 'r');
   vib(25); updateUI(); saveSoon();
 }
+/* ---------- крипто-полиция, стример, своя монета ---------- */
+const OWN_COST = 50000, AD_COST = 10000;
+const flashRed = () => { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); };
+function afterClose(real, p, liq) {                         // вызывается при каждом закрытии/ликвидации позиции игрока
+  const now = performance.now(), pct = real / p.margin * 100; S.lastTr = now;
+  S.v = liq ? Math.max(1, S.v * .8) : real < 0 ? Math.max(1, S.v * .92) : p.lev >= 2 ? S.v + Math.max(2, S.v * .15 * (1 + Math.min(pct, 100) / 100)) : S.v + 1;
+  if (!liq && real > 0 && S.news && now - S.news.start < 20000 && pct >= 30) {      // большой плюс сразу после новости — подозрительно
+    S.sus += rnd(15, 25);
+    if (S.sus >= 100) { S.sus = 0; S.lock = now + 20000; toast('🚨 Проверка регулятора! Покупка и продажа закрыты на 20 с', 'r'); vib([100, 50, 100]); flashRed(); }
+  } else S.sus = Math.max(0, S.sus - 3);
+}
+function extraTick(now) {
+  S.sus = Math.max(0, S.sus - .05);                          // подозрение понемногу спадает
+  if (S.lock && now >= S.lock) { S.lock = 0; toast('✅ Проверка завершена — торги открыты', 'g'); }
+  if (S.tickN % 20 === 0 && now - S.lastTr > 25000) S.v = Math.max(1, S.v * .94);   // бездействие отпугивает зрителей
+  if (now >= S.nextDon) {
+    S.nextDon = now + rnd(30000, 40000);
+    if (S.v > 50) { const a = S.v * rnd(.005, .02); S.balance += a; toast('💸 Донат от зрителя: +' + money(a), 'g'); }
+  }
+  if (S.own && !ownCoin()) S.own = null;
+}
+const ownCoin = () => S.own && S.coins.find(c => c.id === S.own.id);
+const ownPayout = c => S.own.liq * c.price / S.own.p0 * .97;
+function createOwn(name, sym) {
+  const now = performance.now();
+  if (S.own || S.balance < OWN_COST) return 'Нужно $50K, и только один токен за раз';
+  if (!/^[A-Z0-9]{3,6}$/.test(sym)) return 'Тикер: 3–6 символов, A–Z и цифры';
+  if (!/^[\p{L}\p{N} ._-]{2,20}$/u.test(name)) return 'Название: 2–20 символов';
+  if (S.coins.some(c => c.sym === sym || c.id === sym.toLowerCase())) return 'Такой тикер уже есть на бирже';
+  const slots = CAT_IDX.meme.filter(i => { const c = S.coins[i]; return !c.delisted && !c.crash && !c.scam; });
+  if (!slots.length) return 'В «Мемах» нет свободного места — попробуй позже';
+  const i = pickOf(slots), old = S.coins[i];
+  if (S.pos[old.id]) closeTrade(old.id, false);
+  S.effects = S.effects.filter(e => e.coin !== old.id); S.marks = S.marks.filter(m => m.coin !== old.id);
+  const c = makeListing('meme', now); delete c.scam;
+  Object.assign(c, { sym, name, id: sym.toLowerCase(), own: true, newUntil: now + 30000, band: null, info: { desc: '«' + name + '» — токен, который запустил ты. Ликвидность в твоих руках.',
+    rows: [['Аудит', 'нет', 1], ['Команда', 'ты', 0], ['Ликвидность', 'у тебя', 0], ['Контракт', 'без блокировки', 1], ['Хайп', 'по запросу', 0]] } });
+  S.balance -= OWN_COST; S.coins[i] = c; S.own = { id: c.id, ad: 0, on: 0, fade: 0, liq: OWN_COST, p0: c.price };
+  sKey = ''; toast('🪙 Токен ' + sym + ' запущен на бирже!', 'g'); selectCoin(i); saveSoon();
+  return '';
+}
+function ownAd() {
+  const o = S.own, now = performance.now(); if (!o || S.balance < AD_COST) return;
+  S.balance -= AD_COST; o.ad = Math.max(now, o.ad) + 20000; o.on = 1;
+  toast('📣 Реклама запущена: боты скупают ' + ownCoin().sym, 'y'); vib(20); saveSoon(); updateUI();
+}
+function ownRug() {
+  const c = ownCoin(); if (!c) return;
+  const now = performance.now(), a = ownPayout(c); S.balance += a;
+  c.crash = { k: 0, n: 4, p0: c.price }; c.scam = { state: 'crash', pumpStart: 0, rugTick: 0, drift: 0, p0: c.price };
+  S.own = null; S.v = Math.max(1, S.v * .5);
+  S.lastText = 'Ты вывел ликвидность ' + c.name + ' — токен обваливается';
+  S.news = { text: S.lastText, scope: c.sym, start: now, dur: 2000, target: { type: 'coin', idx: S.coins.indexOf(c) } };
+  toast('💥 Rug Pull: выведено ' + money(a) + ', ' + c.sym + ' −99%', 'g'); vib([100, 50, 100]); flashRed(); saveSoon(); updateUI();
+}
+let rugArm = 0;
+const RUGT = '💥 Вывести ликвидность (Rug Pull)';
+$('btnMk').onclick = () => { $('mkErr').textContent = ''; $('mk').hidden = false; $('mkName').focus(); };
+$('mkNo').onclick = () => { $('mk').hidden = true; };
+$('mkYes').onclick = () => { const e = createOwn($('mkName').value.trim(), $('mkSym').value.trim().toUpperCase()); if (e) $('mkErr').textContent = e; else { $('mk').hidden = true; $('mkName').value = $('mkSym').value = ''; } };
+$('btnAd').onclick = ownAd;
+$('btnRug').onclick = () => {                                // двойное нажатие, чтобы не слить монету случайно
+  const b = $('btnRug');
+  if (!rugArm) { rugArm = 1; b.textContent = '⚠ Точно? Нажми ещё раз'; setTimeout(() => { rugArm = 0; b.textContent = RUGT; }, 4000); }
+  else { rugArm = 0; b.textContent = RUGT; ownRug(); }
+};
 function recordTrade(r) {
   const st = S.stats; st.n++; if (r > 0) st.wins++;
   if (r > st.best) st.best = r; if (r < st.worst) st.worst = r;
@@ -957,14 +1056,14 @@ function closeTrade(id, liquidated, why) {
   S.balance += back;
   delete S.pos[id];
   if (liquidated) {
-    recordTrade(-p.margin);
+    recordTrade(-p.margin); afterClose(-p.margin, p, true);
     S.pLast = 'ликвидирован · ' + c.sym + (why === 'rug' ? ' (Rug Pull)' : '');
     toast(why === 'rug' ? '💥 RUG PULL · лонг ' + c.sym + ' ликвидирован ' + money(-p.margin, true) : '💥 ЛИКВИДАЦИЯ ' + c.sym + ' · ' + money(-p.margin, true), 'r');
     const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     vib([80, 40, 80, 40, 120]);
   } else {
     const real = back - p.margin;
-    recordTrade(real);
+    recordTrade(real); afterClose(real, p, false);
     S.pLast = 'закрыл ' + (p.side > 0 ? 'Long' : 'Short') + ' ' + c.sym + ' ' + pctS(real / p.margin * 100);
     toast((why === 'rug' ? '💰 RUG PULL! Шорт: ' : 'Закрыто: ') + money(real, true) + ' · комиссия −' + money(fee), real >= 0 ? 'g' : 'r');
     vib(30);
@@ -1082,6 +1181,10 @@ function tick() {
     let r;
     if (sc && sc.state === 'pump') r = sc.drift + gauss() * c.sigma * 0.22 + loc[c.id] + 0.3 * glo[c.id] + 0.2 * c.beta * lagged;   // гладкий рост почти без откатов
     else r = raw[c.id] + loc[c.id] + glo[c.id] + (c.beta ? c.beta * lagged : 0) + rev[c.id];
+    if (S.own && c.id === S.own.id) {                     // реклама своей монеты: рост, потом остывание
+      const o = S.own;
+      if (now < o.ad) r += .011; else if (o.on) { o.on = 0; o.fade = 30; } else if (o.fade > 0) { r -= .0015; o.fade--; }
+    }
     if (sq && sq.id === c.id) r += sq.d;
     c.price = Math.max(c.base * 1e-4, c.price * Math.exp(r));
     if (c.band) c.price = clamp(c.price, c.band.lo, c.band.hi);      // страховка: цена не покидает коридор
@@ -1107,7 +1210,7 @@ function tick() {
     }
   }
   if (now >= S.nextNews) fireNews(now);
-  botsTick(now);
+  botsTick(now); extraTick(now);
   if (S.tickN % S.eqStep === 0) {                         // история капитала: точка раз в 2 с, при переполнении история прореживается вдвое
     S.eqH.push(equity());
     if (S.eqH.length > 600) { S.eqH = S.eqH.filter((_, i) => i % 2 === 0); S.eqStep *= 2; }
@@ -1184,6 +1287,7 @@ function sharkPick(sty, now, b) {
 }
 function botPick(sty, now, b) {
   if (sty.shark) return sharkPick(sty, now, b);
+  if (S.own && now < S.own.ad && sty.act >= .7 && Math.random() < .5) { const c = ownCoin(); if (c && botLive(c)) return { c, side: 1, news: true }; }
   const h = S.hint && now - S.hint.t < 14000 ? S.hint : null;
   const poolCoins = () => S.coins.filter(c => botLive(c) && sty.pool.includes(c.cat));
   if (h && Math.random() < sty.skill) {
@@ -1435,6 +1539,9 @@ function updateUI() {
   const now = performance.now();
   const eq = equity(), ret = (eq / START - 1) * 100;
   $('equity').textContent = money(eq);
+  $('secT').textContent = Math.round(S.sus) + '%'; const sb = $('secB');
+  sb.style.width = Math.min(100, S.sus) + '%'; sb.style.background = S.sus < 40 ? 'var(--g)' : S.sus < 70 ? 'var(--y)' : 'var(--r)';
+  $('viewN').textContent = '👁 ' + Math.round(S.v) + ' онлайн';
   const mxl = maxLev(eq);
   if (S.lastCap === undefined) S.lastCap = mxl;
   else if (mxl !== S.lastCap && now > (S.capToast || 0)) {
@@ -1497,6 +1604,10 @@ function updateUI() {
   const p = S.pos[c.id];
   $('tradePanel').hidden = !!p;
   $('posPanel').hidden = !p;
+  const own = !!(S.own && c.id === S.own.id);
+  $('ownRow').hidden = !(own || (!S.own && S.balance >= OWN_COST));
+  $('btnMk').hidden = own || !!S.own; $('ownCtl').hidden = !own;
+  if (own) { $('btnAd').disabled = S.balance < AD_COST; $('ownInfo').textContent = 'Ликвидность ' + money(S.own.liq) + ' · при выводе ≈ ' + money(ownPayout(c)) + (now < S.own.ad ? ' · реклама ' + Math.ceil((S.own.ad - now) / 1000) + ' с' : ''); }
 
   if (!p) {
     if (S.lev > mxl) S.lev = levFor(mxl, S.lev);
@@ -1504,8 +1615,9 @@ function updateUI() {
     pctBtns.forEach((b, i) => b.classList.toggle('on', PCTS[i] === S.pct));
     const m = orderMargin();
     const locked = !!(c.delisted || c.crash);
-    $('szInfo').textContent = locked ? '⛔ Торги по монете остановлены' : 'x' + S.lev + ' · маржа ' + money(m) + ' · объём ' + money(m * S.lev) + ' · ликвидация при −' + (100 / S.lev) + '%' + (mxl < 10 ? ' · лимит плеча x' + mxl : '');
-    $('btnLong').disabled = $('btnShort').disabled = m < MINM || locked;
+    const reg = now < S.lock;
+    $('szInfo').textContent = locked ? '⛔ Торги по монете остановлены' : reg ? '🔒 Проверка регулятора — ещё ' + Math.ceil((S.lock - now) / 1000) + ' с' : 'x' + S.lev + ' · маржа ' + money(m) + ' · объём ' + money(m * S.lev) + ' · ликвидация при −' + (100 / S.lev) + '%' + (mxl < 10 ? ' · лимит плеча x' + mxl : '');
+    $('btnLong').disabled = $('btnShort').disabled = m < MINM || locked || reg;
   } else {
     const pnl = pnlOf(p, c.price), pc = pnl / p.margin * 100;
     const b = $('pBadge'); b.textContent = (p.side > 0 ? 'LONG' : 'SHORT') + ' x' + p.lev; b.className = 'badge ' + (p.side > 0 ? 'l' : 's');
@@ -1942,6 +2054,8 @@ function snapshot() {
     },
     ui: { sel: s.sel, cat: s.cat, catSel: s.catSel, lev: s.lev, pct: s.pct, view: s.view === 'board' || s.view === 'profile' ? s.view : 'market' },
     eqH: s.eqH.map(r9), eqStep: s.eqStep, stats: s.stats,
+    x: { sus: r9(s.sus), lock: s.lock ? Math.max(0, s.lock - now) : 0, v: r9(s.v), don: s.nextDon - now, idle: now - s.lastTr,
+      own: s.own ? { id: s.own.id, ad: Math.max(0, s.own.ad - now), fade: s.own.fade, liq: s.own.liq, p0: s.own.p0 } : null },
     pLast: s.pLast || '',
     bots: s.bots.map(b => ({ cash: r9(b.cash), prev: r9(b.prev), chg: r9(b.chg), st: b.st, stK: b.stK, next: b.next - now,
       pos: b.pos ? { id: b.pos.id, sym: b.pos.sym, side: b.pos.side, lev: b.pos.lev, entry: r9(b.pos.entry), margin: r9(b.pos.margin), hold: b.pos.hold, age: b.pos.age, last: r9(b.pos.last), mg: b.pos.mg } : null }))
@@ -2021,6 +2135,12 @@ function botsFromSave(d, now) {
     return out;
   } catch (e) { return null; }
 }
+function xFromSave(d, now, coins) {                           // необязательные поля механик: при ошибке — значения по умолчанию
+  const x = d.x, ok = !!x && ['sus', 'v', 'lock', 'don', 'idle'].every(k => isNum(x[k])), o = ok && x.own, oc = o && coins.find(c => c.id === o.id && c.own);
+  return { sus: ok ? clamp(x.sus, 0, 99) : 0, lock: ok && x.lock > 0 ? now + clamp(x.lock, 0, 20000) : 0, v: ok ? clamp(x.v, 1, 1e7) : 12,
+    nextDon: now + (ok ? clamp(x.don, 0, 40000) : rnd(30000, 40000)), lastTr: now - (ok ? clamp(x.idle, 0, 1e8) : 0),
+    own: oc && ['ad', 'fade', 'liq', 'p0'].every(k => isNum(o[k])) && o.liq > 0 && o.p0 > 0 ? { id: o.id, ad: now + clamp(o.ad, 0, 6e5), on: o.ad > 0 ? 1 : 0, fade: clamp(Math.round(o.fade), 0, 99), liq: o.liq, p0: o.p0 } : null };
+}
 function eqFromSave(d) {
   const ok = Array.isArray(d.eqH) && d.eqH.length >= 1 && d.eqH.length <= 700 && d.eqH.every(v => isNum(v) && v >= 0) && Number.isInteger(d.eqStep) && d.eqStep >= 1 && d.eqStep <= 1 << 16;
   const t = d.stats, sOk = t && Number.isInteger(t.n) && t.n >= 0 && Number.isInteger(t.wins) && t.wins >= 0 && t.wins <= t.n && isNum(t.best) && t.best >= 0 && isNum(t.worst) && t.worst <= 0;
@@ -2045,7 +2165,7 @@ function applySave(d) {
     nextNews: now + d.t.nextNews, shockCool: now + d.t.shockCool, lastHalv: now + d.t.lastHalv,
     news: d.news ? { text: d.news.text, scope: d.news.scope, dur: d.news.dur, start: now + d.news.start, target: d.news.target } : null,
     sel: d.ui.sel, cat: d.ui.cat, catSel: d.ui.catSel, lev: d.ui.lev, pct: d.ui.pct, lastTick: now,
-    view: d.ui.view === 'board' || d.ui.view === 'profile' ? d.ui.view : 'market', hint: null, pRef: null, ...eqFromSave(d),
+    view: d.ui.view === 'board' || d.ui.view === 'profile' ? d.ui.view : 'market', hint: null, pRef: null, ...eqFromSave(d), ...xFromSave(d, now, coins),
     pLast: isTxt(d.pLast, 90) ? d.pLast : '', bots: botsFromSave(d, now) || makeBots(now)
   };
   S = st;
