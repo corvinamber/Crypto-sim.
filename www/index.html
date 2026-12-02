@@ -91,7 +91,7 @@ button:active{transform:scale(.97)}
 .chg{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 
 /* chart */
-.cw{flex:1 0 170px;position:relative;margin-top:2px}
+.cw{flex:1 1 170px;min-height:100px;position:relative;margin-top:2px}
 .cw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .toast{position:absolute;left:50%;top:8px;transform:translate(-50%,-20px);padding:8px 14px;border-radius:10px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;z-index:5;background:var(--p2);border:1px solid var(--ln)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -168,7 +168,7 @@ button:active{transform:scale(.97)}
 /* рейтинг */
 #board{display:none;padding:2px 12px 14px}
 #app.board #board{display:block}
-#app.board #cats,#app.board #chips,#app.board .prow,#app.board #info,#app.board #cw,#app.board .bottom,
+#app.board #scanRow,#app.profile #scanRow,#app.board #cats,#app.board #chips,#app.board .prow,#app.board #info,#app.board #cw,#app.board .bottom,
 #app.profile #cats,#app.profile #chips,#app.profile .prow,#app.profile #info,#app.profile #cw,#app.profile .bottom{display:none}
 #profile{display:none;padding:2px 12px 14px}
 #app.profile #profile{display:block}
@@ -178,6 +178,46 @@ button:active{transform:scale(.97)}
 .sc{background:var(--p);border-radius:12px;padding:10px 12px;min-width:0}
 .sc span{display:block;font-size:11.5px;color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc b{display:block;font-size:22px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tr{background:var(--p);border-radius:12px;padding:9px 10px;min-width:0;opacity:.5;filter:grayscale(1)}
+.tr i{font-style:normal;font-size:22px}.tr b{display:block;font-size:12.5px;margin-top:2px}.tr span{display:block;font-size:10.5px;color:var(--dm);margin-top:2px}
+.tr.got{opacity:1;filter:none;background:linear-gradient(135deg,#3a2f0a,#241d06);border:1px solid var(--y)}.tr.got b{color:var(--y)}
+#trp{position:fixed;left:50%;top:0;transform:translate(-50%,-120%);z-index:60;padding:11px 18px;border-radius:0 0 14px 14px;font-weight:800;font-size:14px;color:#2a1c00;background:linear-gradient(135deg,#ffe27a,#f0b90b 55%,#c98a00);box-shadow:0 6px 24px rgba(240,185,11,.55);transition:transform .45s cubic-bezier(.2,1.3,.4,1);pointer-events:none;max-width:94vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:calc(11px + env(safe-area-inset-top))}
+#trp.show{transform:translate(-50%,0)}
+.pres{display:block;width:100%;margin-top:10px;padding:13px;border-radius:12px;font-weight:800;font-size:15px;color:#2a1c00;background:linear-gradient(135deg,#ffe27a,#f0b90b 55%,#c98a00);box-shadow:0 0 18px rgba(240,185,11,.45);animation:pg 1.6s ease-in-out infinite}
+.pres[hidden]{display:none}.pres small{display:block;font-size:11px;font-weight:700;opacity:.85}
+@keyframes pg{50%{box-shadow:0 0 28px rgba(240,185,11,.85)}}
+.idrow{display:flex;gap:8px;align-items:center;margin:2px 0 10px;flex-wrap:wrap}
+.avrow{display:flex;gap:4px;flex-wrap:wrap}
+.avrow button{width:34px;height:34px;border-radius:10px;background:var(--p);font-size:19px;border:1px solid transparent}
+.avrow button.act{border-color:var(--y);background:#2a2410}
+#nick{flex:1;min-width:130px;height:34px;border-radius:10px;border:1px solid var(--ln);background:var(--p);color:#eaecef;padding:0 10px;font-size:14px;font-weight:700}
+.promo{display:flex;gap:8px;margin:0 0 4px}
+.promo input{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid var(--ln);background:var(--p);color:#eaecef;padding:0 10px;font-size:14px;font-weight:700;text-transform:uppercase}
+.promo button{height:36px;padding:0 14px;border-radius:10px;background:var(--y);color:#2a1c00;font-weight:800;font-size:13px}
+#pcMsg{min-height:16px;font-size:12px;margin:0 0 8px;font-weight:700}
+.lgbar{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
+.lgbar button{padding:6px 9px;border-radius:9px;background:var(--p);font-size:11.5px;font-weight:700;color:var(--dm);border:1px solid transparent}
+.lgbar button.act{color:var(--y);border-color:var(--y);background:#2a2410}
+.lgbar .find{margin-left:auto;background:var(--y);color:#2a1c00}
+.brow.find{animation:bfind 2s ease-out}
+@keyframes bfind{0%,40%{box-shadow:0 0 0 3px var(--y),0 0 22px var(--y)}100%{box-shadow:none}}
+.qg{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:13px;font-weight:800}
+.qg small{font-size:11px;color:var(--dm);font-weight:700}
+.qr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--p);border-radius:12px;padding:9px 10px;margin-top:6px}
+.qr b{font-size:13px}.qr span{display:block;font-size:11px;color:var(--dm);margin-top:1px}
+.qb{grid-column:1/3;height:5px;border-radius:3px;background:var(--bg);overflow:hidden}.qb i{display:block;height:100%;background:var(--y);width:0}
+.qbtn{padding:8px 11px;border-radius:9px;background:var(--bg);color:var(--dm);font-size:12px;font-weight:800;white-space:nowrap}
+.qbtn.rdy{background:var(--g);color:#04210f;box-shadow:0 0 14px rgba(14,203,129,.7);animation:pg 1.4s ease-in-out infinite}
+.qr.dn2{opacity:.55}
+#dp{position:fixed;left:50%;top:66px;transform:translate(-50%,-30px);opacity:0;z-index:55;width:min(340px,92vw);padding:9px 12px;border-radius:12px;background:linear-gradient(135deg,#3b1f6b,#1c1033);border:1px solid #9b6bff;box-shadow:0 6px 22px rgba(155,107,255,.5);transition:all .35s;pointer-events:none}
+#dp.show{opacity:1;transform:translate(-50%,0)}
+#dp b{color:#c9a8ff;font-size:13px}#dp em{font-style:normal;color:var(--y);font-weight:800;float:right;font-size:14px}#dp div{font-size:13px;margin-top:3px;word-break:break-word}
+.scanrow{margin:4px 12px 0;min-height:30px;display:flex}
+.scanbtn{height:30px;padding:0 12px;border-radius:9px;background:var(--p);color:#8fd3ff;font-size:12px;font-weight:800;border:1px solid #1f4a66;white-space:nowrap}
+.scanbtn:disabled{opacity:.45}
+.sverd{flex:1;padding:5px 9px;border-radius:9px;font-size:11.5px;font-weight:700;line-height:1.3;background:var(--p);border:1px solid var(--ln)}
+.sverd.v0{border-color:var(--g);color:var(--g)}.sverd.v1{border-color:var(--r);color:var(--r)}.sverd.v2{color:var(--dm)}
 .nav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:#12161a;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
 .nav button{position:relative;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--dm);font-size:11px;font-weight:700}
 .nav button i{font-style:normal;font-size:17px;line-height:1}
@@ -323,6 +363,7 @@ button:active{transform:scale(.97)}
       <canvas id="cv"></canvas>
       <div id="toast" class="toast"></div>
     </div>
+    <div id="scanRow" class="scanrow"><button id="btnScan" class="scanbtn"></button><div id="scanV" class="sverd" hidden></div></div>
 
     <div id="ownRow" class="ownrow" hidden>
       <button id="btnMk">🪙 Создать свой токен · $50K</button>
@@ -337,17 +378,22 @@ button:active{transform:scale(.97)}
       <div class="bhead">
         <div class="bttl">🏆 Рейтинг трейдеров</div>
         <div id="bSum" class="bsum"></div>
-        <div class="bnote">20 ботов торгуют на тех же ценах · комиссия 3% у всех</div>
+        <div class="bnote">80 ботов торгуют на тех же ценах · комиссия 3% у всех</div>
+        <div id="lgBar" class="lgbar"></div>
       </div>
       <div id="bList" class="blist"></div>
     </section>
 
     <section id="profile">
       <div class="bhead">
-        <div class="bttl">👤 Профиль</div>
+        <div class="bttl"><span id="prT">👤 Профиль</span> <span id="prStar" style="color:var(--y)"></span></div>
         <div id="prSum" class="bsum"></div>
         <div id="prNote" class="bnote"></div>
       </div>
+      <div class="idrow"><div id="avRow" class="avrow"></div><input id="nick" maxlength="14" placeholder="Твой ник трейдера" autocomplete="off"></div>
+      <div class="promo"><input id="pcIn" maxlength="20" placeholder="🎁 Секретный промокод" autocomplete="off" autocapitalize="characters"><button id="pcGo">Активировать</button></div>
+      <div id="pcMsg"></div>
+      <button id="btnPres" class="pres" hidden></button>
       <div class="pgraph"><canvas id="pcv"></canvas></div>
       <div class="stats">
         <div class="sc"><span>Всего сделок</span><b id="stN" class="num">0</b></div>
@@ -355,10 +401,16 @@ button:active{transform:scale(.97)}
         <div class="sc"><span>Лучшая сделка (+$)</span><b id="stB" class="num up">—</b></div>
         <div class="sc"><span>Худший убыток (−$)</span><b id="stL" class="num dn">—</b></div>
       </div>
+      <div class="bttl" style="margin-top:14px">📜 Квесты <span id="qBuff" class="bnote"></span></div>
+      <div id="qBox"></div>
+      <div class="bttl" style="margin-top:14px">🏆 Зал славы <span id="trCnt" class="bnote"></span></div>
+      <div id="trGrid" class="tgrid"></div>
       <div class="bnote" style="margin-top:8px">Сделка считается прибыльной, если после комиссии 3% ты в плюсе. Ликвидация — убыток всей маржи.</div>
     </section>
   </div>
   <div id="toast2" class="toast"></div>
+  <div id="trp"></div>
+  <div id="dp"><b id="dpN"></b><em id="dpA"></em><div id="dpM"></div></div>
 
   <div class="bottom">
     <div id="tradePanel">
@@ -429,6 +481,11 @@ button:active{transform:scale(.97)}
       <button id="cYes" class="danger">Сбросить всё</button>
     </div>
   </div>
+  <div id="off" class="over conf" hidden>
+    <h2>👋 С возвращением!</h2>
+    <p id="offT"></p>
+    <div class="cbtns"><button id="offYes" class="pres" style="margin:0">Забрать</button></div>
+  </div>
   <div id="over" class="over" hidden>
     <h2>Баланс обнулён</h2>
     <p>Рынок безжалостен. Всё потеряно — но у тебя есть ещё один доллар.</p>
@@ -463,7 +520,7 @@ const CATS = [
 ];
 const CATM = {}; CATS.forEach(c => CATM[c.id] = c);
 
-/* ---------- 20 монет ----------
+/* ---------- 23 монеты ----------
    beta — как сильно монета повторяет (через 2 с) собственные движения LBTC
    sv   — чувствительность к секторным и глобальным новостям
    lm   — множитель силы локальных новостей, w — вес при выборе локальной новости */
@@ -478,17 +535,20 @@ const COINS = [
   C('ai','QBIT','Quantum Bit',   142,   .0030,.011,.017, .50, .9,   '#8c9eff'),
   C('ai','ROBO','RoboChain',     3.15,  .0040,.014,.020, .70, 1.2,  '#26c6da'),
   C('ai','CLDX','CloudGrid',     56.8,  .0028,.010,.016, .45, .85,  '#64b5f6'),
+  C('ai','BRNX','BrainX',        .42,   .0038,.013,.019, .60, 1.05, '#7aa2ff'),
   // Гейминг
   C('game','PIXL','PixelVerse',  1.85,  .0042,.015,.022, .65, 1,    '#c77dff'),
   C('game','GEMZ','GemQuest',    .74,   .0046,.016,.024, .80, 1.15, '#e040fb'),
   C('game','ARCD','ArcadeDAO',   12.3,  .0036,.013,.020, .55, .9,   '#b388ff'),
   C('game','LOOT','LootBox',     .092,  .0050,.018,.026, .85, 1.2,  '#d38cff'),
   C('game','METX','MetaArena',   5.6,   .0040,.014,.022, .60, 1,    '#9575cd'),
+  C('game','DUNG','DungeonFi',   .18,   .0046,.016,.024, .80, 1.1,  '#d17bff'),
   // DeFi и Банки — самые стабильные
   C('defi','USDX','USD Stable',  1.0,   .0004,0,0,       .02, .35,  '#26a17b', { revert: .001, lm: .5 }),
   C('defi','LNDX','LendX',       18.2,  .0014,.004,.008, .15, .9,   '#2ecc9a'),
   C('defi','BNKR','BankerDAO',   4.6,   .0011,.003,.006, .10, .8,   '#00b894'),
   C('defi','SWPX','SwapX DEX',   2.35,  .0018,.005,.009, .20, 1.1,  '#55efc4'),
+  C('defi','YILD','YieldPal',    .95,   .0014,.004,.008, .15, .9,   '#3ddc97'),
   // Мем-коины — максимальный риск
   C('meme','WOOF','Woof Inu',    .0042, .0075,.035,.050, 1.2, 1,    '#ff6b9d'),
   C('meme','FROG','Froggy',      .031,  .0070,.030,.050, 1.1, .9,   '#8bc34a'),
@@ -765,6 +825,7 @@ function aftermath(coinId, p, share, afterTicks, over, g) {
 
 /* ---------- состояние ---------- */
 let S;
+const GEM_UP = .0001, GEM_CAP = 10000;
 function stepRaw(c) {
   let r = gauss() * c.sigma;
   if (c.jumpP && Math.random() < c.jumpP) r += (Math.random() < 0.5 ? -1 : 1) * rnd(c.jumpS * 0.6, c.jumpS * 1.4);
@@ -801,7 +862,14 @@ function init() {
     for (let j = 0; j < pool.length; j++) { if ((r -= wts[j]) < 0) { pick = pool[j]; break; } }
     chosen.add(pick);
   }
-  cs.forEach((c, i) => { const sc = chosen.has(i); c.info = makeInfo(c, sc); if (sc) armScam(c, 0); c.band = sc ? null : makeBand(c); });
+  // «Перспективные монеты» (Hidden Gems): 2–3 недорогие не-скам монеты тайно получают isGem; новые гемы за сессию не появляются
+  const gp = elig.filter(i => !chosen.has(i) && cs[i].base < 60), gems = new Set(), gw = Math.random() < 0.5 ? 2 : 3;
+  while (gems.size < gw) gems.add(pickOf(gp));
+  cs.forEach((c, i) => {
+    const sc = chosen.has(i), gm = gems.has(i); c.info = makeInfo(c, sc); if (sc) armScam(c, 0);
+    if (gm) { c.isGem = true; c.info.rows[0] = ['Аудит', 'Пройден', 0]; c.info.rows[1] = ['Команда', 'Топ-разработчики', 0]; }
+    c.band = sc || gm ? null : makeBand(c);                // у гема нет коридора: пока он «в тренде», цена может уйти до $10 000
+  });
   const catSel = {}; CATS.forEach(k => catSel[k.id] = CAT_IDX[k.id][0]);
   const now = performance.now();
   S = {
@@ -875,6 +943,7 @@ function fireNews(now, force) {
   } else if (kind === 'global') {                          // глобальная: затрагивает все 20 монет
     const g = force.idx !== undefined ? { it: GLOBAL[force.idx], txt: GLOBAL[force.idx].t } : pickDistinct(GLOBAL);
     const it = g.it; text = g.txt; avg = it.fx.ai;
+    if (/кризис|конфликт/.test(text)) S.crisis = now + 90000;      // «кризис/война»: окно 90 с для трофея
     const bad = avg < 0;
     trap = force.trap !== undefined ? !!force.trap : Math.random() < TRAP_P;
     for (const c of S.coins) {
@@ -980,7 +1049,173 @@ function openTrade(side) {
 /* ---------- крипто-полиция, стример, своя монета ---------- */
 const OWN_COST = 50000, AD_COST = 10000;
 const flashRed = () => { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); };
-function afterClose(real, p, liq) {                         // вызывается при каждом закрытии/ликвидации позиции игрока
+/* ---------- Зал славы: трофеи хранятся в localStorage отдельно (переживают сброс игры), прогресс серии/«Феникса» — сбрасывается с новой игрой ---------- */
+const TR_KEY = 'cryptosim_trophies_v1';
+const TROPHIES = [
+  ['nerves', '🧊', 'Стальные нервы', 'Закрыть сделку в плюс после просадки ниже −85%'],
+  ['hunter', '🎯', 'Охотник на скам', 'Заработать на Short при Rug Pull скам-монеты'],
+  ['crisis', '👑', 'Король кризиса', 'Закрыть сделку в плюс во время кризиса или войны'],
+  ['diamond', '💎', 'Алмазные руки', 'Держать сделку дольше 60 с и закрыть с плюсом от +100%'],
+  ['sniper', '🔫', 'Снайпер', '5 прибыльных сделок подряд'],
+  ['phoenix', '🔥', 'Феникс', 'Вырасти до $10K после падения ниже $0.25'],
+  ['mogul', '🪙', 'Крипто-магнат', 'Создать собственную монету'],
+  ['fox', '🦊', 'Хитрый лис', 'Обогнать всех ботов и занять 1-е место']
+];
+const PROMOS = {                                              // каждый код — один раз на аккаунт (список в localStorage)
+  SATOSHI: () => { S.balance += 50; return '+$50.00 на баланс'; },
+  HODL: () => { S.sus = 0; return 'подозрение SEC обнулено до 0%'; },
+  STREAM: () => { S.v += 250; return '+250 зрителей на стриме'; },
+  2027: () => { S.balance += 25; S.v += 100; return '+$25.00 и +100 зрителей'; }
+};
+const QIDS = ['d1', 'd2', 'd3', 'w1', 'w2'];
+const AVS = ['🐋', '🐺', '🚀', '💎', '🦊', '👑', '🤖', '🦈'], NICK_RE = /^[\p{L}\p{N} ._-]{1,14}$/u;
+let TS = { got: {}, pr: { streak: 0, fell: 0 }, pl: 0, nick: '', av: '', lv: 0, og: 0, om: 0, codes: [], q: { d: '', ws: 0, p: {}, c: {}, bf: 0 } }, trQ = [], trBusy = 0, trTrk = {};
+try { const o = JSON.parse(localStorage.getItem(TR_KEY)); if (o && o.got && typeof o.got === 'object') {
+  TROPHIES.forEach(t => { if (Number.isFinite(o.got[t[0]])) TS.got[t[0]] = o.got[t[0]]; });
+  if (Number.isInteger(o.pl) && o.pl >= 0 && o.pl < 1000) TS.pl = o.pl;
+  if (AVS.includes(o.av)) TS.av = o.av;
+  const q = o.q; if (q && typeof q.d === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(q.d) && Number.isFinite(q.ws) && q.p && q.c) {
+    const p = {}, c = {}; QIDS.forEach(k => { if (Number.isFinite(q.p[k]) && q.p[k] >= 0 && q.p[k] < 1e9) p[k] = q.p[k]; if (q.c[k] === 1) c[k] = 1; });
+    TS.q = { d: q.d, ws: q.ws, p, c, bf: Number.isFinite(q.bf) ? Math.min(180000, Math.max(0, q.bf)) : 0 };
+  }
+  if (Array.isArray(o.codes)) TS.codes = o.codes.filter(c => PROMOS[c]);
+  if (typeof o.nick === 'string' && NICK_RE.test(o.nick)) TS.nick = o.nick;
+  if (Number.isFinite(o.lv) && o.lv > 0) TS.lv = o.lv;
+  if (Number.isFinite(o.og) && o.og > 0 && Number.isFinite(o.om) && o.om > 0) { TS.og = Math.min(o.og, 1e12); TS.om = Math.min(o.om, 1e7); }
+  if (o.pr && Number.isInteger(o.pr.streak) && o.pr.streak >= 0 && o.pr.streak < 1e6) TS.pr = { streak: o.pr.streak, fell: o.pr.fell ? 1 : 0 };
+} } catch (e) {}
+const trSave = () => { try { localStorage.setItem(TR_KEY, JSON.stringify(TS)); } catch (e) {} };
+/* ---------- квесты: сутки по дате устройства, неделя — 7 суток с момента старта цикла ---------- */
+const QS = [
+  ['d1', 'd', 'Закрыть 5 прибыльных сделок', 5, '+15% к балансу (мин. $2)', () => { const g = Math.max(2, S.balance * .15); S.balance += g; return '+' + money(g); }],
+  ['d2', 'd', 'Набрать 150 зрителей на стриме', 150, 'SEC → 0% и +100 зрителей', () => { S.sus = 0; S.v += 100; return 'SEC 0%, +100 зрителей'; }],
+  ['d3', 'd', 'Закрыть в плюс сделку x5 или x10', 1, '+20% к балансу (мин. $3)', () => { const g = Math.max(3, S.balance * .2); S.balance += g; return '+' + money(g); }],
+  ['w1', 'w', 'Закрыть 25 прибыльных сделок', 25, '+50% к балансу', () => { const g = S.balance * .5; S.balance += g; return '+' + money(g); }],
+  ['w2', 'w', 'Закрыть сделку с профитом от +150%', 1, '«Комиссия 0%» на 3 мин и +$50', () => { TS.q.bf = 180000; S.balance += 50; return 'комиссия 0% на 3 мин, +$50.00'; }]
+];
+const feeR = () => TS.q.bf > 0 ? 0 : FEE;
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function qRoll() {
+  const now = Date.now(), q = TS.q; let ch = 0;
+  if (q.d !== dayKey()) { q.d = dayKey(); ['d1', 'd2', 'd3'].forEach(k => { delete q.p[k]; delete q.c[k]; }); ch = 1; }
+  if (!q.ws || now < q.ws - 6e4 || now >= q.ws + 6048e5) { q.ws = now; ['w1', 'w2'].forEach(k => { delete q.p[k]; delete q.c[k]; }); ch = 1; }
+  if (ch) trSave();
+}
+function qAdd(k, v, max) { qRoll(); const q = TS.q; q.p[k] = Math.min(max || 1e9, (q.p[k] || 0) + v); }
+function qClose(p, real) {                                    // прибыльное закрытие
+  const pct = real / p.margin * 100;
+  qAdd('d1', 1, 5); qAdd('w1', 1, 25);
+  if (p.lev >= 5) qAdd('d3', 1, 1);
+  if (pct >= 150) qAdd('w2', 1, 1);
+}
+const qBtns = {};
+QS.forEach(q => qBtns[q[0]] = null);
+(function () {
+  const box = $('qBox');
+  ['d', 'w'].forEach(g => {
+    const h = document.createElement('div'); h.className = 'qg'; h.innerHTML = '<span>' + (g === 'd' ? '☀️ Ежедневные' : '📅 Еженедельные') + '</span><small id="qT' + g + '"></small>'; box.appendChild(h);
+    QS.filter(q => q[1] === g).forEach(q => {
+      const r = document.createElement('div'); r.className = 'qr';
+      r.innerHTML = '<div><b>' + q[2] + '</b><span>🎁 ' + q[4] + '</span></div><button class="qbtn"></button><div class="qb"><i></i></div>';
+      r.querySelector('button').onclick = () => {
+        qRoll(); const k = q[0], v = TS.q.p[k] || 0; if (S.over || TS.q.c[k] || v < q[3]) return;
+        TS.q.c[k] = 1; const t = q[5](); trSave(); vib([40, 30, 60]); toast('🎁 Квест выполнен: ' + t, 'g'); updateUI(); saveSoon();
+      };
+      box.appendChild(r); qBtns[q[0]] = { r, b: r.querySelector('button'), i: r.querySelector('i'), s: r.querySelector('span') };
+    });
+  });
+})();
+const two = n => (n < 10 ? '0' : '') + n;
+function renderQuests() {
+  qRoll(); const now = Date.now(), q = TS.q;
+  const nd = new Date(); const left = new Date(nd.getFullYear(), nd.getMonth(), nd.getDate() + 1).getTime() - now, sec = Math.floor(left / 1000);
+  $('qTd').textContent = 'сброс через ' + two(Math.floor(sec / 3600)) + ':' + two(Math.floor(sec / 60) % 60) + ':' + two(sec % 60);
+  const wl = Math.max(0, q.ws + 6048e5 - now); $('qTw').textContent = 'сброс через ' + Math.floor(wl / 864e5) + ' д ' + Math.floor(wl % 864e5 / 36e5) + ' ч';
+  $('qBuff').textContent = q.bf > 0 ? '⚡ комиссия 0%: ' + Math.floor(q.bf / 60000) + ':' + two(Math.ceil(q.bf / 1000) % 60) : '';
+  QS.forEach(([k, , , tg]) => {
+    const e = qBtns[k], v = Math.min(tg, q.p[k] || 0), done = v >= tg, got = q.c[k];
+    e.i.style.width = v / tg * 100 + '%'; e.r.classList.toggle('dn2', !!got);
+    e.b.textContent = got ? '✓ Получено' : done ? 'Забрать награду' : (k === 'd2' ? Math.floor(v) : v) + ' / ' + tg;
+    e.b.className = 'qbtn' + (done && !got ? ' rdy' : '');
+  });
+}
+const star = () => TS.pl ? '⭐×' + TS.pl : '';
+const myName = () => (TS.nick || 'Ты') + (TS.pl ? ' ⭐×' + TS.pl : '');
+const avBtns = AVS.map(a => { const b = document.createElement('button'); b.textContent = a; b.onclick = () => { TS.av = TS.av === a ? '' : a; trSave(); vib(8); updateUI(); }; $('avRow').appendChild(b); return b; });
+$('nick').value = TS.nick;
+$('nick').oninput = () => { const v = $('nick').value.trim(); if (!v || NICK_RE.test(v)) { TS.nick = v; trSave(); updateUI(); } };
+function promo() {
+  const c = $('pcIn').value.trim().toUpperCase(), m = $('pcMsg'); if (!c) return;
+  const say = (t, k) => { m.textContent = t; m.style.color = k ? 'var(--g)' : 'var(--r)'; };
+  if (!Object.prototype.hasOwnProperty.call(PROMOS, c)) { say('Неверный код! SEC записали ваш IP', 0); vib([60, 40, 60]); return; }
+  if (TS.codes.includes(c)) { say('Код уже активирован', 0); return; }
+  if (S.over) { say('Игра окончена — начните заново', 0); return; }
+  TS.codes.push(c); trSave(); const r = PROMOS[c](); $('pcIn').value = '';
+  say('✅ Код принят: ' + r, 1); toast('🎁 Промокод ' + c + ': ' + r, 'g'); vib(30); updateUI(); saveSoon();
+}
+$('pcGo').onclick = promo; $('pcIn').onkeydown = e => { if (e.key === 'Enter') promo(); };
+const fmtMin = m => m >= 60 ? Math.floor(m / 60) + ' ч ' + Math.round(m % 60) + ' мин' : Math.max(1, Math.round(m)) + ' мин';
+function showOff() { $('offT').textContent = 'С возвращением, ' + (TS.nick || 'трейдер') + '! Пока вас не было (' + fmtMin(TS.om) + '), торговый бот заработал +' + money(TS.og); $('off').hidden = false; }
+$('offYes').onclick = () => { const g = TS.og; S.balance += g; TS.og = TS.om = 0; trSave(); $('off').hidden = true; toast('🤖 Бот-алгоритм: +' + money(g), 'g'); vib(30); updateUI(); saveSoon(); };
+const presBtn = () => { const b = $('btnPres'); b.hidden = !S.pres; if (S.pres) b.innerHTML = '⭐ Престиж (Новый сезон)<small>баланс → $1.00 · +' + (TS.pl + 1) * 10 + '% к прибыли и донатам · боты +' + (TS.pl + 1) * 15 + '%</small>'; };
+let cMode = '';
+function trNext() {
+  const id = trQ.shift(); if (!id) { trBusy = 0; return; }
+  trBusy = 1; const el = $('trp'); el.textContent = '🏆 Трофей разблокирован: ' + TROPHIES.find(t => t[0] === id)[2];
+  void el.offsetWidth; el.classList.add('show'); vib([60, 40, 60]);
+  setTimeout(() => { el.classList.remove('show'); setTimeout(trNext, 500); }, 4000);
+}
+function award(id) {
+  if (TS.got[id]) return;
+  TS.got[id] = Date.now(); trSave(); trQ.push(id); if (!trBusy) trNext();
+}
+const trReset = () => { TS.pr = { streak: 0, fell: 0 }; trTrk = {}; trSave(); };
+function trClose(id, p, c, real, liq, why) {                // вызывается из closeTrade
+  const k = trTrk[id], pct = real / p.margin * 100;
+  if (liq || real <= 0) { TS.pr.streak = 0; trSave(); return; }
+  if (++TS.pr.streak >= 5) award('sniper');
+  qClose(p, real);
+  if (k && k.e === p.entry) {
+    if (k.lo <= -85) award('nerves');
+    if (performance.now() - k.t0 > 60000 && pct >= 100) award('diamond');
+  }
+  if (S.crisis && performance.now() < S.crisis) award('crisis');
+  if (why === 'rug' && p.side < 0 && !c.own) award('hunter');
+  trSave();
+}
+function trTick(now, eq) {
+  qRoll(); if (TS.q.bf > 0) TS.q.bf = Math.max(0, TS.q.bf - TICK); if (S.v > (TS.q.p.d2 || 0)) TS.q.p.d2 = Math.min(1e6, Math.floor(S.v));
+  for (const c of S.coins) {
+    const p = S.pos[c.id]; if (!p) { delete trTrk[c.id]; continue; }
+    let k = trTrk[c.id]; if (!k || k.e !== p.entry) k = trTrk[c.id] = { e: p.entry, t0: now, lo: 0 };
+    const r = pnlOf(p, c.price) / p.margin * 100; if (r < k.lo) k.lo = r;
+  }
+  if (eq < .25 && !TS.pr.fell) { TS.pr.fell = 1; trSave(); }
+  if (TS.pr.fell && eq >= 10000) award('phoenix');
+  if (S.tickN % 4 === 0 && leaderboard()[0].me) award('fox');
+}
+function renderTrophies() {
+  const g = $('trGrid'), n = TROPHIES.filter(t => TS.got[t[0]]).length, key = TROPHIES.map(t => TS.got[t[0]] || 0).join();
+  $('trCnt').textContent = n + ' / 8';
+  if (g.dataset.k === key) return; g.dataset.k = key;
+  g.innerHTML = TROPHIES.map(t => '<div class="tr' + (TS.got[t[0]] ? ' got' : '') + '"><i>' + (TS.got[t[0]] ? t[1] : '🔒') + '</i><b>' + t[2] + '</b><span>' + t[3] + (TS.got[t[0]] ? ' · ' + new Date(TS.got[t[0]]).toLocaleDateString('ru-RU') : '') + '</span></div>').join('');
+}
+const DN = ['Kripto_Vasya', 'LamboSoon', 'xX_Hodl_Xx', 'Бабка_с_Binance', 'Доширак_Инвестор', 'ЛунныйКот', 'Шорт_Саныч', 'DiamondDed', 'нейросеть_Петя', 'Тётя_Лиза', 'Pump_Master', 'ВАСЯН_ОФФ'];
+const DM = {
+  win: ['Гений рынка! Отбил аренду по твоему сигналу 🚀', 'SEC уже выехали за тобой 😂', 'Это инсайд, я всё вижу 👀', 'Учитель, возьми в ученики 🙏', 'Плюсик в карму и на пиво 🍺'],
+  lose: ['Держи на доширак, не тильтуй 💀', 'F в чат за депозит стримера', 'Бывает, шорти обратно 😅', 'Главное — не плечо x10 на всё 🤡', 'Мы с тобой, даже в минусе ❤️'],
+  any: ['Когда памп своей монеты?', 'Привет крипто-заводу!', 'Зашёл в {c} на всю котлету', 'Лонг или шорт? Я уже не понимаю 🤔', 'Жена спрашивает, откуда график на экране 😂', 'Бот-акулы опять всех побили 🦈']
+};
+let dpT = 0;
+function donate(a) {                                         // стримерская плашка доната на 4 секунды
+  const k = performance.now() - S.lastTr < 60000 && S.lastRes && Math.random() < .7 ? (S.lastRes > 0 ? 'win' : 'lose') : 'any', l = DM[k];
+  const c = S.coins[Math.floor(Math.random() * S.coins.length)].sym, el = $('dp');
+  $('dpN').textContent = DN[Math.floor(Math.random() * DN.length)]; $('dpA').textContent = '+' + money(a);
+  $('dpM').textContent = l[Math.floor(Math.random() * l.length)].replace('{c}', c);
+  el.classList.add('show'); clearTimeout(dpT); dpT = setTimeout(() => el.classList.remove('show'), 4000);
+}
+function afterClose(real, p, liq) {
+  S.lastRes = liq || real < 0 ? -1 : 1;                         // вызывается при каждом закрытии/ликвидации позиции игрока
   const now = performance.now(), pct = real / p.margin * 100; S.lastTr = now;
   S.v = liq ? Math.max(1, S.v * .8) : real < 0 ? Math.max(1, S.v * .92) : p.lev >= 2 ? S.v + Math.max(2, S.v * .15 * (1 + Math.min(pct, 100) / 100)) : S.v + 1;
   if (!liq && real > 0 && S.news && now - S.news.start < 20000 && pct >= 30) {      // большой плюс сразу после новости — подозрительно
@@ -994,9 +1229,10 @@ function extraTick(now) {
   if (S.tickN % 20 === 0 && now - S.lastTr > 25000) S.v = Math.max(1, S.v * .94);   // бездействие отпугивает зрителей
   if (now >= S.nextDon) {
     S.nextDon = now + rnd(30000, 40000);
-    if (S.v > 50) { const a = S.v * rnd(.005, .02); S.balance += a; toast('💸 Донат от зрителя: +' + money(a), 'g'); }
+    if (S.v > 50) { const a = S.v * rnd(.005, .02) * (1 + .1 * TS.pl); S.balance += a; donate(a); }
   }
   if (S.own && !ownCoin()) S.own = null;
+  trTick(now, equity());
 }
 const ownCoin = () => S.own && S.coins.find(c => c.id === S.own.id);
 const ownPayout = c => S.own.liq * c.price / S.own.p0 * .97;
@@ -1015,7 +1251,7 @@ function createOwn(name, sym) {
   Object.assign(c, { sym, name, id: sym.toLowerCase(), own: true, newUntil: now + 30000, band: null, info: { desc: '«' + name + '» — токен, который запустил ты. Ликвидность в твоих руках.',
     rows: [['Аудит', 'нет', 1], ['Команда', 'ты', 0], ['Ликвидность', 'у тебя', 0], ['Контракт', 'без блокировки', 1], ['Хайп', 'по запросу', 0]] } });
   S.balance -= OWN_COST; S.coins[i] = c; S.own = { id: c.id, ad: 0, on: 0, fade: 0, liq: OWN_COST, p0: c.price };
-  sKey = ''; toast('🪙 Токен ' + sym + ' запущен на бирже!', 'g'); selectCoin(i); saveSoon();
+  award('mogul'); sKey = ''; toast('🪙 Токен ' + sym + ' запущен на бирже!', 'g'); selectCoin(i); saveSoon();
   return '';
 }
 function ownAd() {
@@ -1051,21 +1287,23 @@ function closeTrade(id, liquidated, why) {
   const c = S.coins.find(x => x.id === id), p = S.pos[id];
   if (!p) return;
   const pnl = pnlOf(p, c.price);
-  const gross = liquidated ? 0 : Math.max(0, p.margin + pnl);
-  const fee = gross * FEE, back = gross - fee;                 // комиссия 3% с итогового возврата (маржа ± P&L)
-  S.balance += back;
+  const grossReturn = liquidated ? 0 : Math.max(0, p.margin + pnl);   // margin — вложенные $ без плеча; pnl — текущий плюс/минус в $
+  const fee = grossReturn * feeR();                                      // ровно 3% от grossReturn, плечо не участвует
+  const netReturn = grossReturn - fee, back = netReturn;
+  S.balance += netReturn;
   delete S.pos[id];
   if (liquidated) {
-    recordTrade(-p.margin); afterClose(-p.margin, p, true);
+    recordTrade(-p.margin); afterClose(-p.margin, p, true); trClose(id, p, c, -p.margin, true, why);
     S.pLast = 'ликвидирован · ' + c.sym + (why === 'rug' ? ' (Rug Pull)' : '');
     toast(why === 'rug' ? '💥 RUG PULL · лонг ' + c.sym + ' ликвидирован ' + money(-p.margin, true) : '💥 ЛИКВИДАЦИЯ ' + c.sym + ' · ' + money(-p.margin, true), 'r');
     const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     vib([80, 40, 80, 40, 120]);
   } else {
-    const real = back - p.margin;
-    recordTrade(real); afterClose(real, p, false);
+    const real0 = back - p.margin, bonus = real0 > 0 ? real0 * .1 * TS.pl : 0, real = real0 + bonus;   // ⭐ +10% к чистой прибыли за уровень Престижа
+    S.balance += bonus;
+    recordTrade(real); afterClose(real, p, false); trClose(id, p, c, real, false, why);
     S.pLast = 'закрыл ' + (p.side > 0 ? 'Long' : 'Short') + ' ' + c.sym + ' ' + pctS(real / p.margin * 100);
-    toast((why === 'rug' ? '💰 RUG PULL! Шорт: ' : 'Закрыто: ') + money(real, true) + ' · комиссия −' + money(fee), real >= 0 ? 'g' : 'r');
+    toast((why === 'rug' ? '💰 RUG PULL! Шорт: ' : 'Закрыто: ') + money(real, true) + ' · комиссия −' + money(fee) + (bonus ? ' · ⭐+' + money(bonus) : ''), real >= 0 ? 'g' : 'r');
     vib(30);
   }
   checkOver(); updateUI(); saveSoon();
@@ -1185,9 +1423,11 @@ function tick() {
       const o = S.own;
       if (now < o.ad) r += .011; else if (o.on) { o.on = 0; o.fade = 30; } else if (o.fade > 0) { r -= .0015; o.fade--; }
     }
+    if (c.isGem) r = (r < 0 ? r * .5 : r) + GEM_UP;        // гем: уверенный рост даже без новостей, откаты почти гасятся
     if (sq && sq.id === c.id) r += sq.d;
     c.price = Math.max(c.base * 1e-4, c.price * Math.exp(r));
     if (c.band) c.price = clamp(c.price, c.band.lo, c.band.hi);      // страховка: цена не покидает коридор
+    if (c.isGem && c.price >= GEM_CAP) { c.isGem = false; c.band = { fair: c.price, lo: c.price * 0.2, hi: c.price * 5, k0: 0.0007, k1: 0.003, wave: false }; }   // дальше — общие правила рынка
     c.hist.push(c.price); if (c.hist.length > HMAX) c.hist.shift();
     if (sc) {
       if (sc.state === 'idle' && S.tickN >= sc.pumpStart) { sc.state = 'pump'; sc.p0 = c.price; }
@@ -1233,6 +1473,21 @@ const BOT_DEFS = [
   ['Тень Рынка', '🕶', 500000, 'shark'], ['Левиафан', '🐉', 2400000, 'shark'], ['Оракул', '🔮', 9000000, 'shark'],
   ['Фонд «Атлант»', '🏦', 21000000, 'shark'], ['Сатоши II', '👑', 50000000, 'shark']
 ];
+/* ещё 60 ботов: капитал от $1.20 до $50M равномерно по логарифму (стратифицировано), имена и характеры — детерминированно, чтобы сохранение совпадало */
+(() => {
+  let a = 20260101; const sr = () => (a = a * 1664525 + 1013904223 >>> 0) / 4294967296, pk = l => l[Math.floor(sr() * l.length)];
+  const NA = ['Крипто', 'Лунный', 'Быстрый', 'Тихий', 'Хитрый', 'Золотой', 'Ночной', 'Железный', 'Дерзкий', 'Мудрый', 'Ленивый', 'Дикий', 'Холодный', 'Яркий', 'Мрачный', 'Шустрый', 'Лысый', 'Весёлый', 'Грозный', 'Седой'];
+  const NB = ['Волк', 'Кот', 'Байкер', 'Сурок', 'Лис', 'Орёл', 'Жук', 'Пират', 'Дед', 'Монах', 'Сапёр', 'Шахтёр', 'Барон', 'Гном', 'Тигр', 'Бык', 'Медведь', 'Ниндзя', 'Ковбой', 'Шейх'];
+  const AV = ['🐯', '🦁', '🐸', '🦉', '🐙', '🦅', '🐻', '🐼', '🦄', '🐲', '🦖', '🐧', '🦇', '🐝', '🦂', '🐊', '🧙', '🥷', '🧑‍🚀', '🤠', '😎', '🥶', '😈', '👽', '💀', '🎩', '🏴‍☠️', '🧠', '⚡', '🔥'];
+  const used = new Set(BOT_DEFS.map(d => d[0]));
+  for (let k = 0; k < 60; k++) {
+    const cap = 1.2 * Math.pow(5e7 / 1.2, (k + .2 + .6 * sr()) / 60), c = cap < 100 ? Math.round(cap * 100) / 100 : +cap.toPrecision(3);
+    let n; do n = pk(NA) + ' ' + pk(NB); while (used.has(n)); used.add(n);
+    const r = sr(), st = c >= 3e5 && r < .6 ? 'shark' : r < .4 ? 'safe' : r < .68 ? 'mid' : 'wild';     // осторожные / средние / агрессивные с высоким плечом / акулы
+    BOT_DEFS.push([n, pk(AV), c, st]);
+  }
+  BOT_DEFS.sort((x, y) => x[2] - y[2]);
+})();
 const BSTY = {
   safe: { lev: [1, 2],  frac: [.15, .4], hold: [3, 6], act: .5,  yld: .0014,  skill: .85, stop: -.03, hintOnly: true, pool: ['main', 'defi', 'ai'] },
   mid:  { lev: [2, 3],  frac: [.25, .5],  hold: [3, 6], act: .7,  yld: .0004,  skill: .3,  stop: -.3,  pool: ['main', 'ai', 'game', 'defi', 'meme'] },
@@ -1249,6 +1504,7 @@ const botVal = (p, price) => {
   const r = p.side * p.lev * (price / p.entry - 1);
   let g = p.margin * r;
   if (g > 0 && p.mg !== undefined) g = p.mg > 0 ? p.mg * Math.tanh(g / p.mg) : 0;
+  if (g > 0) g *= 1 + .15 * TS.pl;                          // ⭐ боты сильнее на 15% за уровень Престижа
   return Math.max(0, p.margin + g);
 };
 const sharkMG = b => { const m = botEq(b) / b.start, T = 1.8 + 0.12 * Math.pow(S.tickN * TICK / 60000, 0.9); return Math.max(0, 1.35 * T - m) * b.start; };
@@ -1363,6 +1619,17 @@ function leaderboard() {
   a.sort((x, y) => y.eq - x.eq);
   return a;
 }
+const LG = [['Все', 0], ['Новички <$1K', 1], ['Профи $1K–$1M', 2], ['Киты >$1M', 3]], lgOf = e => e < 1000 ? 1 : e <= 1e6 ? 2 : 3;
+let bF = 0;
+const lgBtns = LG.map(([t, f]) => { const b = document.createElement('button'); b.onclick = () => { bF = f; vib(8); updateUI(); }; $('lgBar').appendChild(b); return b; });
+const bFind = document.createElement('button'); bFind.className = 'find'; bFind.textContent = '🎯 Найти себя'; $('lgBar').appendChild(bFind);
+bFind.onclick = () => {
+  const lb = leaderboard(), r = lb.findIndex(x => x.me) + 1;
+  if (bF && lgOf(lb[r - 1].eq) !== bF) bF = 0;
+  updateUI(); const d = boardRows[BOTN].d; d.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  d.classList.remove('find'); void d.offsetWidth; d.classList.add('find'); vib(20);
+  toast('📍 Ты на #' + r + ' из ' + (BOTN + 1), 'y');
+};
 const boardRows = [];
 (function buildBoard() {
   const list = $('bList');
@@ -1374,13 +1641,16 @@ const boardRows = [];
   }
 })();
 function renderBoard(lb, now) {
+  const cnt = [lb.length, 0, 0, 0]; lb.forEach(e => cnt[lgOf(e.eq)]++);
+  lgBtns.forEach((b, i) => { const t = LG[i][0] + ' ' + cnt[i]; if (b.textContent !== t) b.textContent = t; b.classList.toggle('act', bF === i); });
   lb.forEach((e, r) => {
-    const row = boardRows[e.i], me = e.me;
+    const row = boardRows[e.i], me = e.me, vis = !bF || lgOf(e.eq) === bF;
+    row.d.style.display = vis ? '' : 'none'; if (!vis) return;
     row.d.style.order = r;
     row.rk.textContent = r + 1; row.rk.style.color = r === 0 ? 'var(--y)' : r < 3 ? 'var(--tx)' : '';
     let chg, st, stK = '', name, av;
     if (me) {
-      name = 'Ты'; av = '👤'; chg = S.pRef ? S.pRef.chg : 0;
+      name = myName(); av = TS.av || '👤'; chg = S.pRef ? S.pRef.chg : 0;
       const ids = Object.keys(S.pos);
       if (ids.length) {
         const c = S.coins.find(x => x.id === ids[0]), p = S.pos[ids[0]], pc = pnlOf(p, c.price) / p.margin * 100;
@@ -1439,14 +1709,33 @@ $('btnShort').onclick = () => openTrade(-1);
 $('btnClose').onclick = () => closeTrade(S.coins[S.sel].id, false);
 $('btnRestart').onclick = () => newGame();
 $('btnMarket').onclick = () => openSheet('cats');
+/* 🤖 ИИ-сканер: точность 80%; вердикт хранится в монете (c.scan = 0 гем · 1 скам · 2 «аномалий нет») и виден под графиком */
+const VERD = ['🟢 ИИ-отчет: фонды тихо скупают токен (высокий потенциал)', '🔴 ИИ-отчет: обнаружен вывод ликвидности разработчиками (опасно!)', '⚪ ИИ-отчет: стандартная активность, аномалий нет'];
+const scanCost = () => Math.max(.25, S.balance * .05);
+$('btnScan').onclick = () => {
+  const c = S.coins[S.sel]; if (c.scan != null || c.delisted || S.over) return;
+  const cost = scanCost(); if (S.balance < cost) { toast('Не хватает свободных средств на ИИ-анализ', 'y'); return; }
+  S.balance -= cost; const ok = Math.random() < .8;
+  c.scan = c.isGem ? (ok ? 0 : 2) : c.scam ? (ok ? 1 : 2) : ok ? 2 : Math.random() < .5 ? 0 : 1;   // 20% — ошибка ИИ
+  vib(20); updateUI(); saveSoon();
+};
 $('btnInfo').onclick = () => { infoOpen = !infoOpen; infoKey = ''; $('btnInfo').classList.remove('pulse'); vib(8); updateUI(); };
 /* кнопка сброса: окно подтверждения → полная очистка localStorage → новая игра с $1.00 */
+$('btnPres').onclick = () => {
+  cMode = 'pres'; $('cText').textContent = 'Баланс вернётся к $1.00, своя монета исчезнет, трофеи останутся. Навсегда: +' + (TS.pl + 1) * 10 + '% к чистой прибыли сделок и донатов, боты в рейтинге сильнее на ' + (TS.pl + 1) * 15 + '%.';
+  $('confirm').querySelector('h2').textContent = '⭐ Начать новый сезон?'; $('cYes').textContent = 'Престиж!'; $('confirm').hidden = false; vib(10);
+};
 $('reset').onclick = () => {
+  cMode = ''; $('confirm').querySelector('h2').textContent = 'Начать заново?'; $('cYes').textContent = 'Сбросить всё';
   $('cText').textContent = 'Сейчас на счёте ' + money(equity()) + '. Баланс, сделки и графики будут удалены, игра начнётся с $1.00.';
   $('confirm').hidden = false; vib(10);
 };
 $('cNo').onclick = () => { $('confirm').hidden = true; };
-$('cYes').onclick = () => { $('confirm').hidden = true; newGame('🔄 Игра сброшена — начинаем с $1.00'); };
+$('cYes').onclick = () => {
+  $('confirm').hidden = true;
+  if (cMode === 'pres' && S.pres) { TS.pl++; trSave(); newGame('⭐ Престиж ×' + TS.pl + ': +' + TS.pl * 10 + '% к прибыли, боты +' + TS.pl * 15 + '%'); }
+  else newGame('🔄 Игра сброшена — начинаем с $1.00');
+};
 /* тап по карточке новости ведёт к тому, что она затронула */
 $('news').onclick = () => {
   const t = S.news && S.news.target; if (!t) return;
@@ -1565,11 +1854,14 @@ function updateUI() {
     if (open.length) e.dot.style.background = open.reduce((a, i) => a + pnlOf(S.pos[S.coins[i].id], S.coins[i].price), 0) >= 0 ? 'var(--g)' : 'var(--r)';
   });
   const view = S.view, lb = leaderboard();
+  S.pres = eq >= 1e6 || lb[0].me;
+  if (S.pres && !S.presMsg) { S.presMsg = 1; toast('⭐ Доступен Престиж — кнопка в Профиле', 'y'); }
   $('app').classList.toggle('board', view === 'board'); $('app').classList.toggle('profile', view === 'profile');
   $('nvMarket').classList.toggle('act', view === 'market'); $('nvBoard').classList.toggle('act', view === 'board'); $('nvProf').classList.toggle('act', view === 'profile');
+  $('nvProf').querySelector('span').textContent = 'Профиль' + (S.pres ? ' ⭐' : '');
   $('navRank').textContent = '#' + (lb.findIndex(x => x.me) + 1);
   if (view !== 'market') {
-    if (view === 'board') renderBoard(lb, now); else renderProfile(eq, ret);
+    if (view === 'board') renderBoard(lb, now); else renderProfile(eq, ret); renderTrophies(); if (view === 'profile') renderQuests();
     updateNewsBar(now); if (sOpen) renderSheet(ch); return;
   }
   S.coins.forEach((c, i) => {
@@ -1594,6 +1886,8 @@ function updateUI() {
   if (c.delisted) { ct.textContent = '⛔ ДЕЛИСТИНГ · ' + Math.max(0, Math.ceil((c.delistAt - now) / 1000)) + ' с'; ct.className = 'ctype dn'; }
   else { ct.textContent = curCat.icon + ' ' + c.name + ' · ' + curCat.note; ct.className = 'ctype'; }
   $('btnInfo').classList.toggle('on', infoOpen);
+  { const has = c.scan != null, sr = $('scanRow'), sb = $('btnScan'), sv = $('scanV'), t = '🤖 ИИ-анализ (' + money(scanCost()) + ')';
+    sr.hidden = !!c.delisted; sb.hidden = has; sv.hidden = !has; if (has) { sv.textContent = VERD[c.scan]; sv.className = 'sverd v' + c.scan; } else if (sb.textContent !== t) sb.textContent = t; }
   $('info').hidden = !infoOpen;
   if (infoOpen) { const k = c.sym + '|' + c.info.desc; if (k !== infoKey) { infoKey = k; renderInfo(c); } }
   const pe = $('price'), prevP = h[h.length - 2];
@@ -1628,9 +1922,9 @@ function updateUI() {
     $('pGauge').style.left = (clamp((pc + 100) / 200, 0, 1) * 100) + '%';
     $('pLiq').textContent = 'ликв. ' + fmtP(liqPrice(p), 1);
     const box = $('posPanel'); box.classList.toggle('win', pnl > 0); box.classList.toggle('lose', pnl < 0);
-    const gross = Math.max(0, p.margin + pnl), fee = gross * FEE, net = gross - fee;
-    $('pGross').textContent = money(gross); $('pFee').textContent = '−' + money(fee); $('pNet').textContent = money(net);
-    $('btnClose').innerHTML = 'Закрыть сделку<small>получишь ' + money(net) + ' · комиссия −' + money(fee) + '</small>';
+    const grossReturn = Math.max(0, p.margin + pnl), fee = grossReturn * feeR(), netReturn = grossReturn - fee;
+    $('pGross').textContent = money(grossReturn); $('pFee').textContent = '−' + money(fee); $('pNet').textContent = money(netReturn);
+    $('btnClose').innerHTML = 'Закрыть сделку<small>' + money(netReturn) + ' (комиссия ' + (TS.q.bf > 0 ? 0 : 3) + '%: −' + money(fee) + ')</small>';
   }
   updateNewsBar(now);
   if (sOpen) renderSheet(ch);
@@ -1640,7 +1934,7 @@ function updateUI() {
 /* ---------- профиль: график капитала и статистика ---------- */
 const pcv = $('pcv'), pctx = pcv.getContext('2d');
 function renderProfile(eq, ret) {
-  const st = S.stats;
+  const st = S.stats; $('prStar').textContent = star(); $('prT').textContent = (TS.av || '👤') + ' ' + (TS.nick || 'Профиль'); avBtns.forEach((b, i) => b.classList.toggle('act', TS.av === AVS[i])); presBtn();
   $('prSum').innerHTML = 'Капитал <b>' + money(eq) + '</b> <span class="' + sgn(eq - START) + '">(' + pctS(ret) + ')</span>';
   const sec = Math.round(S.tickN * TICK / 1000);
   $('prNote').textContent = 'В игре ' + (sec >= 60 ? Math.floor(sec / 60) + ' мин ' + (sec % 60) + ' с' : sec + ' с') + ' · график — эквити, точек: ' + (S.eqH.length + 1);
@@ -2031,6 +2325,7 @@ function packCoin(c, now) {
 function unpackCoin(o, now) {
   const c = Object.assign({}, o);
   for (const k of COIN_TIMES) if (isNum(o[k])) c[k] = o[k] + now;
+  if (!Number.isInteger(c.scan) || c.scan < 0 || c.scan > 2) delete c.scan;
   if (o.band) { c.band = Object.assign({}, o.band); for (const k of BAND_TIMES) if (isNum(o.band[k])) c.band[k] = o.band[k] + now; }
   return c;
 }
@@ -2181,6 +2476,7 @@ function applySave(d) {
 let saveT = 0, saveWarned = false;
 function save() {
   clearTimeout(saveT);
+  TS.lv = Date.now(); trSave();                                // lastVisit: время последнего выхода
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); saveWarned = false; }
   catch (e) { if (!saveWarned) { saveWarned = true; toast('⚠ Прогресс не сохраняется: память браузера недоступна', 'r'); } }
 }
@@ -2191,6 +2487,7 @@ function wipeSave() {
   clearTimeout(saveT);
   try { localStorage.clear(); } catch (e) {}
   try { localStorage.setItem('cryptosim_sound', Music.enabled ? '1' : '0'); } catch (e) {}
+  trReset();                                                   // трофеи остаются, серия и «Феникс» — с нуля
 }
 function newGame(msg) {
   wipeSave();
@@ -2209,8 +2506,14 @@ let restored = false;
 resize();
 updateUI();
 if (restored) toast(S.over ? '💾 Прогресс восстановлен' : '💾 Прогресс восстановлен — продолжаем', 'y');
+if (restored && !S.over && TS.lv) {                      // офлайн-доход: 0.5% свободного баланса за каждые 10 мин (до 8 ч) × (1 + 10% за уровень Престижа)
+  const away = Date.now() - TS.lv;
+  if (away >= 60000) { const m = Math.min(away, 288e5) / 6e4; TS.og += S.balance * .005 * m / 10 * (1 + .1 * TS.pl); TS.om += m; }
+}
+TS.lv = Date.now(); trSave(); if (TS.og > 0 && !S.over) showOff();
 setInterval(tick, TICK);
 setInterval(save, 2000);                                                           // каждые 2 секунды
+window.addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 window.addEventListener('pagehide', save);                                         // и при закрытии/сворачивании страницы
 requestAnimationFrame(draw);
